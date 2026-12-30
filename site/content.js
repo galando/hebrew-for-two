@@ -114,6 +114,7 @@ const FOOTBALL = [
     tiles: [{ text: 'דָּ', line: 'sound-da' }, { text: 'ג', line: 'sound-g' }],
     listenerSees: ['roof', 'fish', 'page', 'hand'],
     answer: 'fish',
+    line: 'word-fish',
     newLetters: ['ד', 'ג', 'י'],
     say: { blue: 'read-word', orange: 'which-word' },
     almost: 'almost-read'
@@ -126,6 +127,7 @@ const FOOTBALL = [
     speakerSees: ['hand'],
     letters: ['ד', 'ג', 'י'],
     answer: ['י', 'ד'],
+    line: 'word-hand',
     newLetters: ['ד', 'ג', 'י'],
     say: { orange: 'say-picture', blue: 'write-word' },
     almost: ['almost-first', 'almost-last']
@@ -143,7 +145,7 @@ export const STATIONS = [
 export const LABELS = {
   blue: 'כחול', orange: 'כתום',
   whoPlays: 'מי משחק בטאבלט הזה?', firstName: 'שם פרטי, לא חובה',
-  help: 'איך אומרים?', repeat: 'עוד פעם', key: 'יש סיסמה',
+  help: 'איך אומרים?', repeat: 'עוד פעם', key: 'יש סיסמה', back: 'חזרה',
   hebrewYes: 'היה בעברית', hebrewNo: 'עוד לא',
   same: 'אותו דבר', different: 'שונה',
   next: 'לסיבוב הבא', finish: 'לסיום',
@@ -165,5 +167,5 @@ export const PICTURE_NAMES = {
   'park-b': 'פארק: חתול מטפס על העץ, ילד קורא ספר, כלב משחק בכדור',
   'fish': 'דג', 'roof': 'גג', 'hand': 'יד', 'page': 'דף',
   'ball': 'כדור', 'dog': 'כלב', 'tree': 'עץ', 'house': 'בית', 'sun': 'שמש', 'cup': 'כוס',
-  'goal': 'גול'
+  'goal': 'גול', 'player-blue': 'ילד בחולצה כחולה', 'player-orange': 'ילדה בשמלה כתומה'
 };

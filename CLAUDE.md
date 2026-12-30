@@ -6,16 +6,21 @@ Parents are making it for their own children, who hear Hebrew at home and speak 
 
 ## Where things stand
 
-The content of the first station, every drawing, every spoken line and the plan are finished. **The game itself is not built yet.** When you are asked to build the first version, follow [docs/version-1.md](docs/version-1.md) from start to end.
+Version 1 is built: one station, football, that follows [docs/version-1.md](docs/version-1.md). Still open: the recordings of the parents, putting it online, and a try on the two real tablets.
 
 | File | What it is |
 | --- | --- |
-| `docs/version-1.md` | what to build now, screen by screen, and when it is done |
+| `docs/version-1.md` | what version 1 is, screen by screen, and what is still open |
+| `site/app.js` | which screen is shown and what comes after it: setup, stations, passwords, end, the menu for a parent |
+| `site/rounds.js` | the five kinds of rounds and the help button |
+| `site/sound.js` | recordings, the Hebrew voice of the tablet, the cheer |
+| `site/state.js`, `site/screen.js`, `site/icons.js`, `site/style.css` | what the tablet remembers, small helpers, small drawings, the look |
 | `site/content.js` | the station: rounds, answers, hints, button texts |
 | `site/lines.js` | every line that is said aloud |
 | `site/pictures.js` | all the drawings, as code |
 | `site/passwords.js` | how the two tablets stay together without a server |
-| `tools/check.mjs` | checks all of the above |
+| `tools/check.mjs` | checks the content |
+| `tools/play.mjs` | plays whole games on two tablets with real taps, also with mistakes and reloads |
 | `design/` | the demo that the parents approved, and all the drawings on one sheet |
 | `docs/recordings.md` | the list that the parents read aloud, in Hebrew |
 | `docs/later.md` | levels, more stations, and how to write one |
@@ -35,7 +40,7 @@ The content of the first station, every drawing, every spoken line and the plan 
 ## How to work here
 
 - Plain HTML, CSS and JavaScript modules in `site/`. No framework, no build step, nothing to install.
-- See it: `python3 -m http.server 8000 -d site`. Check the content: `node tools/check.mjs`.
+- See it: `python3 -m http.server 8000 -d site`. Check the content: `node tools/check.mjs`. Play it: `node tools/play.mjs <folder for screenshots>`, about a minute, needs Playwright.
 - Test with two browser windows, one for each colour, with real taps, in both sizes and with wrong answers too. Look at the screenshots yourself before you say that it works.
 - The pictures of one round differ in a single detail. After any change to a drawing, look at it at full size.
 - Hebrew text uses ״ for quotation marks and only the short hyphen. Read every nikud mark again before you commit it.

@@ -10,13 +10,13 @@ One child sees something and tells it in Hebrew. The other one listens and choos
 - **No server.** Each tablet checks its own child. At the end of a round one child sees a password as a picture and says it in Hebrew, and that opens the next round on the other tablet.
 - **The voices are the parents' own.** A missing word is one tap away, in a voice from home.
 
-**Status:** the content of the first station, the drawings and the plan are ready. The game itself is being built.
+**Status:** the first station can be played from start to end. The recordings of the parents are still missing, so the words and the full sentences are only shown.
 
 | Read | For |
 | --- | --- |
-| [What version 1 does](docs/version-1.md) | building it |
+| [What version 1 does](docs/version-1.md) | how the game works |
 | [מה מקליטים](docs/recordings.md) | the parents |
 | [What comes later](docs/later.md) | levels and more stations |
 | [Why it is built this way](docs/why.md) | the research |
 
-To look at the page on a computer: `python3 -m http.server 8000 -d site`. To check the content: `node tools/check.mjs`.
+To look at the page on a computer: `python3 -m http.server 8000 -d site`. To check the content: `node tools/check.mjs`. To play whole games in two windows with real taps: `node tools/play.mjs`, which needs Playwright.

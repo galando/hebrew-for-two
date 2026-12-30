@@ -157,6 +157,10 @@ const DRAW = {
   'sun': () => icon('#BFE6FF', [L('M120 8V24M120 106V122M63 65H79M161 65H177M80 25L91 36M149 94L160 105M80 105L91 94M149 36L160 25', '#FF8A3D', 8), C(120, 65, 31, '#FFC21A')]),
   'cup': () => icon('#E6DEFF', [L('M146 48C178 44 178 88 142 86', '#2459E0', 9), P('M82 34H150L142 108Q141 116 132 116H100Q91 116 90 108Z', '#2459E0'), P('M85 58H147L145 74H87Z', WHITE)]),
 
+  // the two players, on the setup screen
+  'player-blue': () => icon('#CDE8FF', G('translate(63 4) scale(1.13)', kid({ hair: '#5B3A1E', shirt: '#2459E0', sleeve: '#2459E0', arms: 'M38 55L24 70M62 55L80 40' }))),
+  'player-orange': () => icon('#FFF0C2', G('translate(63 4) scale(1.13)', kid({ ...GIRL, shirt: '#FF8A3D', arms: 'M42 55L22 40M58 55L74 70' }))),
+
   // the celebration
   'goal': () => [R(0, 0, 240, 130, '#2F8F4E'), R(0, 104, 240, 26, '#6DBB45'), ...net(40, 22, 160, 84, 7), ...ball(120, 96, 0.95)]
 };
