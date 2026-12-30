@@ -1,6 +1,6 @@
 # Version 1
 
-One station, football, that two children play from start to end on two tablets. All of its content is finished: the texts, the answers and the drawings. The stations בבית and בפארק come later, with the same code and new content.
+One station, football, that two children play from start to end on two tablets. The practice, the stations בבית and בפארק, level 2 and the words that return were added later. They use the same rounds, and [later.md](later.md) describes them.
 
 | | Blue | Orange |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ A real connection can be added later without changing the game. Do not add one n
 
 **Setup, once.** Two large figures, blue and orange. A parent taps one, and the tablet remembers it. There is an optional field for a first name. The name stays on this tablet and takes the place of כחול or כתום in the top bar.
 
-**Stations.** Large pictures from `STATIONS`. The first one is a practice of two short rounds, in which each child tells once and listens once. A button in the top bar changes the colour of the tablet. A station without rounds is pale and does not answer a tap. Both children tap the same picture.
+**Stations.** Large pictures from `STATIONS`. The first one is a practice of two short rounds, in which each child tells once and listens once. A button in the top bar changes the colour of the tablet. Two buttons above the pictures choose the level. Both children choose the same level and tap the same picture.
 
 **A round.** The top bar has the colour of the player. It shows the name, five signs for the five rounds (circle, triangle, square, star, heart) with the current one lit, the balls so far out of eight, and a button that repeats the instruction. The signs let two children who cannot read see that they are in the same round.
 
@@ -81,7 +81,7 @@ A missing word never stops the game, and using the button costs nothing.
 
 ## What stays on the tablet
 
-Only `localStorage`, and nothing is ever sent: `hft.player`, `hft.name`, `hft.game` (day, station, round, the step inside the round, the balls of each round, the last password), so that a reload returns to the same place, and `hft.words` (key, how many times, last day), which version 2 will use. The game must also work when the storage is empty or blocked.
+Only `localStorage`, and nothing is ever sent: `hft.player`, `hft.name`, `hft.game` (day, station, round, the step inside the round, the balls of each round, the last password, the words that return in this game), so that a reload returns to the same place, `hft.level`, and `hft.words` (key, how many times, last day, and when the word returns). The game must also work when the storage is empty or blocked.
 
 ## Look
 

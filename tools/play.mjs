@@ -128,6 +128,7 @@ async function open(size, options, station = 'football') {
   const orange = await Tablet.open('orange', size, options);
   for (const tablet of [blue, orange]) {
     await tablet.tap(`.card.${tablet.colour}`);
+    if (station.endsWith('-2')) await tablet.tap('.levels .button >> nth=1');
     await tablet.tap(`.card[data-station="${station}"]`);
     await tablet.see('.round');
   }
@@ -158,20 +159,41 @@ const answers = {
   read: (orange) => orange.picture(read.answer),
   write: async (blue) => { for (const letter of write.answer) await blue.tap(`.tile:text-is("${letter}")`); }
 };
+// The right answer of any station, by the kind of the round.
+const solve = {
+  order: async (round, tablet) => { for (const name of round.answer) await tablet.picture(name); },
+  choose: (round, tablet) => tablet.picture(round.answer),
+  compare: async (round, tablet) => { for (const p of round.places) await place(tablet, p.id, p.same); },
+  read: (round, tablet) => tablet.picture(round.answer),
+  write: async (round, tablet) => { for (const letter of round.answer) await tablet.tap(`.tile:text-is("${letter}")`); }
+};
 const signs = async (blue, orange, n) => {
   for (const tablet of [blue, orange]) await tablet.page.waitForFunction((i) => [...document.querySelectorAll('.sign')].findIndex((s) => s.classList.contains('now')) === i, n, { timeout: 20000 });
+};
+
+// Every mark of the help button can be reached and shows its word.
+const marks = async (tablet, round) => {
+  await tablet.tap('.help');
+  await tablet.look(`marks-${round.sees?.[tablet.colour] || round.answer}`);
+  const lines = await tablet.page.locator('.mark:visible').count();
+  need(lines > 0, `${tablet.colour} can open ${lines} words`);
+  await tablet.tap('.help');
 };
 
 // ---------- the whole station, with one kind of answers for each colour ----------
 
 const game = (name, size, hebrew, expected, options = {}) => plan(`${name}, ${size.width} by ${size.height}`, async () => {
-  const [blue, orange] = await open(size, options);
-  const look = options.look ? (tablet, title) => tablet.look(title) : async () => {};
+  const { station = football } = options;
+  const [story, describe, differences, read, write] = station.rounds;
+  const [blue, orange] = await open(size, options, station.id);
+  const prefix = station === football ? '' : station.id + '-';
+  const look = options.look ? (tablet, title) => tablet.look(prefix + title) : async () => {};
   const oneWay = async (round, n, speaker, listener) => {
     await signs(blue, orange, n);
     await look(speaker, `${n + 1}-speaker`);
     await look(listener, `${n + 1}-listener`);
-    await answers[round.id](listener);
+    if (options.look && round.help) await marks(speaker, round);
+    await solve[round.kind](round, listener);
     await listener.see('.goal');
     if (round.balls > 1) await look(listener, `${n + 1}-judge`);
     const said = await give(listener, round, hebrew[speaker.colour]);
@@ -182,7 +204,8 @@ const game = (name, size, hebrew, expected, options = {}) => plan(`${name}, ${si
   await oneWay(describe, 1, orange, blue);
   await signs(blue, orange, 2);
   await look(blue, '3-compare'); await look(orange, '3-compare');
-  await answers.differences(blue); await answers.differences(orange);
+  if (options.look) { await marks(blue, differences); await marks(orange, differences); }
+  await solve.compare(differences, blue); await solve.compare(differences, orange);
   const fromBlue = await give(blue, differences, hebrew.orange, true);
   const fromOrange = await give(orange, differences, hebrew.blue, true);
   await look(blue, '3-give');
@@ -211,6 +234,9 @@ game('A perfect game', WIDE, all, 8, { look: true });
 game('A perfect game', TALL, all, 8, { look: true });
 game('A perfect game', SMALL, all, 8, { look: true });
 game('A perfect game', SMALL_TALL, all, 8, { look: true });
+for (const station of STATIONS.filter((s) => s.id !== 'practice' && s.id !== 'football')) for (const size of [WIDE, SMALL_TALL]) {
+  game(`The station ${station.id}`, size, all, 8, { look: true, station });
+}
 game('Orange was not speaking Hebrew', WIDE, { blue: true, orange: false }, 6);
 game('Nobody was speaking Hebrew', WIDE, { blue: false, orange: false }, 5);
 game('No voice and no recordings', WIDE, all, 8, { voice: false });
@@ -297,7 +323,7 @@ const wrongPassword = async (tablet, round, said, twoWay) => {
   await tablet.see('.goal');
 };
 
-const ALL_WORDS = Object.keys(LINES).filter((key) => key.startsWith('word-') && !football.rounds.some((round) => round.line === key));
+const ALL_WORDS = [...new Set(football.rounds.flatMap((round) => Object.values(round.help || {}).flat().map((spot) => spot.line)))];
 const TODAY = new Date().toISOString().slice(0, 10);
 const startAt = (size, round, balls) => {
   const game = { day: TODAY, station: football.id, round, step: 'play', mine: 0, balls, last: null };
@@ -319,8 +345,6 @@ for (const size of [WIDE, TALL]) {
     for (const tablet of [blue, orange]) {
       await tablet.tap(`.card.${tablet.colour}`);
       await tablet.look('stations');
-      await tablet.page.locator('.card[data-station="home"]').tap({ force: true });
-      need(await tablet.count('.stations') === 1, 'a pale station does not open');
       await tablet.tap('.card[data-station="football"]');
     }
     need(await blue.page.locator('.who b').textContent() === 'אבגדהוז', 'the first name is in the top bar');
@@ -496,6 +520,60 @@ plan('With recordings', async () => {
   need(!(await played(orange)).includes('model-story'), 'the full sentence plays only on the tablet of the child who spoke');
   need((await blue.page.evaluate(() => window.said)).length === 0, 'the voice of the tablet stays silent when there are recordings');
   await close(blue, orange);
+});
+
+// ---------- the words that return, and the levels ----------
+
+const daysFrom = (n) => new Date(Date.parse(TODAY) + n * 86400000).toISOString().slice(0, 10);
+for (const size of [WIDE, SMALL_TALL]) plan(`The words that return, ${size.width} by ${size.height}`, async () => {
+  const saved = {
+    blue: { 'word-hat': { times: 1, day: '2026-01-01' }, 'word-peel': { times: 2, day: daysFrom(-3), step: 1, due: TODAY },
+      'word-goal': { times: 1, day: daysFrom(-9), step: 2, due: daysFrom(-1) }, 'word-cup': { times: 1, day: TODAY, step: 1, due: daysFrom(3) }, 'word-gone': { times: 1, day: TODAY } },
+    orange: { 'word-dog': { times: 1, day: TODAY, step: 0, due: TODAY } }
+  };
+  const [blue, orange] = await Promise.all(['blue', 'orange'].map((player) => Tablet.open(player, size, { saved: { player, name: '', game: null, words: saved[player] } })));
+  for (const tablet of [blue, orange]) await tablet.tap('.card[data-station="football"]');
+  need(await orange.count('.recall') === 0, 'orange listens first, so the word of orange waits');
+  const recall = async (tablet, line, knows) => {
+    await tablet.see(`.recall .help[data-line="${line}"]`);
+    need(await tablet.count('.controls .button:visible') === 1, 'the child says the word before anything else can be pressed');
+    await tablet.look('recall');
+    await tablet.tap('.help');
+    need(await tablet.page.locator('.help span').textContent() === LINES[line], `${tablet.colour} sees ${line}`);
+    await tablet.said('recall-check');
+    await tablet.look('recall-word');
+    await tablet.tap(knows ? '.controls .dark' : '.controls .light');
+  };
+  await recall(blue, 'word-hat', true);
+  await reload(blue, 'the second word');
+  await blue.tap('.repeat');
+  await recall(blue, 'word-goal', true);
+  await recall(blue, 'word-peel', false);
+  await blue.see('.pics.three');
+  const words = await blue.page.evaluate(() => JSON.parse(localStorage.getItem('hft.words')));
+  need(words['word-hat'].due === daysFrom(3), 'a word that blue knows returns after three days');
+  need(words['word-goal'].due === null, 'a word that blue knew three times is learned');
+  need(words['word-peel'].due === TODAY && words['word-peel'].step === 0, 'a word that is still missing returns in the next game');
+  need(words['word-cup'].due === daysFrom(3), 'a word that is not due stays');
+  await solve.order(story, orange);
+  await take(blue, story, await give(orange, story));
+  await recall(orange, 'word-dog', true);
+  await orange.see('.pic[data-name="feed"]');
+  need(await orange.count('.corner') === 1, 'the last password is still in the corner after the words');
+  await close(blue, orange);
+});
+
+plan('The levels', async () => {
+  const blue = await Tablet.open('blue', WIDE);
+  await blue.tap('.card.blue');
+  need(await blue.count('.stations .card') === 4, 'level 1 has the practice and three stations');
+  await blue.tap('.levels .button >> nth=1');
+  need(await blue.count('.stations .card') === 3, 'level 2 has three stations');
+  await blue.look('stations-level-2');
+  await blue.page.reload();
+  await blue.see('.stations');
+  need(await blue.count('.card[data-station="home-2"]') === 1, 'the tablet remembers the level');
+  await close(blue);
 });
 
 // ---------- the menu for a parent, and children who tap twice ----------

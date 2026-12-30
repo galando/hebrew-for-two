@@ -14,7 +14,7 @@ const picture = (name, where) => {
   need(PICTURE_NAMES[name], `${where}: ${name} has no name in PICTURE_NAMES`);
 };
 // lines that the app itself uses, in every station
-const used = new Set(['same', 'different', 'goal', 'balls', 'end', 'judge-blue', 'judge-orange', 'give-blue', 'give-orange', 'wait-blue', 'wait-orange', 'take-blue', 'take-orange', 'wrong-blue', 'wrong-orange']);
+const used = new Set(['same', 'different', 'goal', 'balls', 'end', 'judge-blue', 'judge-orange', 'give-blue', 'give-orange', 'wait-blue', 'wait-orange', 'take-blue', 'take-orange', 'wrong-blue', 'wrong-orange', 'recall-blue', 'recall-orange', 'recall-check']);
 const line = (key, where) => { used.add(key); need(LINES[key], `${where}: no line is called ${key}`); };
 
 for (const name of PASSWORDS) picture(name, 'PASSWORDS');
@@ -29,6 +29,7 @@ for (const station of STATIONS) {
     Object.values(round.say).forEach((key) => line(key, where));
     if (round.model) line(round.model, where);
     if (round.line) line(round.line, where);
+    if (round.kind === 'write') need(round.almost.length === round.answer.length, `${where}: every letter needs a hint`);
     const almost = round.almost;
     (typeof almost === 'string' ? [almost] : Object.values(almost)).forEach((key) => line(key, where));
 
@@ -57,10 +58,10 @@ for (const station of STATIONS) {
     }
     (round.newLetters || []).forEach((letter) => need(ALPHABET.includes(letter), `${where}: ${letter} is not a letter`));
   }
-  if (station.rounds.length) need(station.rounds.reduce((sum, round) => sum + round.balls, 0) === (station.id === 'practice' ? 4 : 8), `${station.id}: a station gives eight balls, and the practice four`);
+  need(station.rounds.reduce((sum, round) => sum + round.balls, 0) === (station.id === 'practice' ? 4 : 8), `${station.id}: a station gives eight balls, and the practice four`);
 
   // two tablets must agree, and one game must not repeat a password
-  for (let d = 0; d < 400 && station.rounds.length; d++) {
+  for (let d = 0; d < 400; d++) {
     const day = new Date(Date.UTC(2027, 0, 1 + d)).toISOString().slice(0, 10);
     const words = station.rounds.flatMap((round) => givers(round).map((from) => passwordFor(day, station, round.id, from)));
     need(words.every((w) => PASSWORDS.includes(w)), `${station.id}: a password is missing on ${day}`);
@@ -83,4 +84,4 @@ for (const key of RECORDED) need(files.includes(key), `${key} is in RECORDED but
 for (const key of files) need(RECORDED.includes(key), `${key}.mp3 is not in RECORDED`);
 
 if (problems.length) { console.log(problems.join('\n')); process.exit(1); }
-console.log(`All good: ${PICTURES.length} pictures, ${spoken.length} lines, ${RECORDED.length} recorded, ${STATIONS.filter((s) => s.rounds.length).length} of ${STATIONS.length} stations written.`);
+console.log(`All good: ${PICTURES.length} pictures, ${spoken.length} lines, ${RECORDED.length} recorded, ${STATIONS.length} stations.`);

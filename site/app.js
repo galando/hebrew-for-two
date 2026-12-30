@@ -8,11 +8,12 @@
 //   balls    the balls of each round, so that a round that is played again counts once
 //   mine     the number that this child gives together with the password
 //   last     the password of the round before, for the corner
+//   recall   the words from earlier games that this child still says in this game
 
 import { STATIONS, PASSWORDS, LABELS, PICTURE_NAMES } from './content.js';
 import { LINES } from './lines.js';
 import { today, givers, passwordFor } from './passwords.js';
-import { state, save } from './state.js';
+import { state, save, countWord, dueWords, knewWord } from './state.js';
 import { say, hush, loadRecordings, isRecorded } from './sound.js';
 import { el, icon, pic, button, balls, later, show } from './screen.js';
 import { SIGNS } from './icons.js';
@@ -37,7 +38,12 @@ function go(changes) {
   save();
   render();
 }
-const enterRound = (round, last = null) => go({ round, step: 'play', mine: 0, last });
+// The words from earlier games come before the first round in which this child speaks,
+// because the other child is listening then anyway.
+const enterRound = (round, last = null) => go({
+  round, mine: 0, last,
+  step: state.game.recall?.length && station().rounds[round]?.speaker === state.player ? 'recall' : 'play'
+});
 const withBalls = (count) => Object.assign([...state.game.balls], { [state.game.round]: count });
 
 function nextRound() {
@@ -58,7 +64,7 @@ function setupScreen() {
     onclick: () => {
       state.player = player;
       state.name = name.value.trim();
-      if (state.game) Object.assign(state.game, { step: 'play', mine: 0, last: null });
+      if (state.game) Object.assign(state.game, { step: 'play', mine: 0, last: null, recall: [] });
       save();
       render();
     }
@@ -68,8 +74,10 @@ function setupScreen() {
 
 function stationsScreen() {
   hush();
-  show('stations ' + state.player, el('header', { class: 'bar' }, who(), button('light', 'swap', LABELS.changeColour, changeColour)), el('div', { class: 'cards' }, STATIONS.map((s) =>
-    el('button', { class: 'card', type: 'button', 'data-station': s.id, disabled: s.rounds.length === 0, onclick: () => openStation(s) }, pic(s.picture), el('span', {}, s.name)))));
+  show('stations ' + state.player, el('header', { class: 'bar' }, who(), button('light', 'swap', LABELS.changeColour, changeColour)), el('div', { class: 'levels' }, LABELS.levels.map((name, i) =>
+    el('button', { class: 'button light', type: 'button', 'aria-pressed': String(state.level === i + 1), onclick: () => { state.level = i + 1; save(); render(); } }, Array.from({ length: i + 1 }, () => icon('star')), el('span', {}, name)))),
+  el('div', { class: 'cards' }, STATIONS.filter((s) => s.level === state.level).map((s) =>
+    el('button', { class: 'card', type: 'button', 'data-station': s.id, onclick: () => openStation(s) }, pic(s.picture), el('span', {}, s.name)))));
 }
 
 function changeColour() {
@@ -81,7 +89,17 @@ function changeColour() {
 function openStation(s) {
   loadRecordings();
   state.game = { day: today(), station: s.id, balls: [] };
+  // The practice stays short. Every other game begins with up to three words that were missing.
+  if (s.id !== 'practice') state.game.recall = dueWords(state.game.day).filter(whereIs).slice(0, 3);
   enterRound(0);
+}
+
+// The picture in which a word was opened, and its point there. First a picture that this child
+// sees anyway, so that the word does not give away what the other child has.
+function whereIs(line) {
+  const found = STATIONS.flatMap((s) => s.rounds).flatMap((round) => Object.entries(round.help || {}).flatMap(([name, spots]) =>
+    spots.filter((spot) => spot.line === line).map((spot) => ({ name, spot, own: round.speaker === state.player || round.sees?.[state.player] === name }))));
+  return found.find((place) => place.own) || found[0];
 }
 
 function endScreen() {
@@ -142,7 +160,7 @@ function roundScreen() {
   const prompt = () => say(view.lines).then((finished) => { if (finished) view.then?.(); });
   // The password of this tablet stays in the corner until the other child surely has it:
   // during the next round, and in the differences round while the other password is asked for.
-  const inCorner = step === STEPS.play ? state.game.last
+  const inCorner = step === STEPS.play || step === STEPS.recall ? state.game.last
     : round.kind === 'compare' && (step === STEPS.take || step === STEPS.count) ? myPassword() : null;
   show(`round ${state.player} ${view.look || ''} ${inCorner && !view.controls ? 'has-corner' : ''}`,
     bar(prompt),
@@ -156,6 +174,30 @@ const goalPicture = (...children) => el('div', { class: 'stage' }, el('div', { c
 const onwards = () => button('now', 'next', state.game.round + 1 < station().rounds.length ? LABELS.next : LABELS.finish, nextRound);
 
 const STEPS = {
+  // A word that was missing in an earlier game. The child says it before hearing it.
+  recall(round, me) {
+    const [line, ...others] = state.game.recall;
+    const { name, spot } = whereIs(line);
+    const next = () => go({ recall: others, step: others.length ? 'recall' : 'play' });
+    const word = el('span', {}, LABELS.hear);
+    const answers = [
+      button('dark', 'thumb', LABELS.knew, () => { knewWord(line); next(); }),
+      button('light', 'notYet', LABELS.notYet, () => { countWord(line); next(); })
+    ];
+    answers.forEach((node) => { node.hidden = true; });
+    const hear = el('button', { class: 'button help', type: 'button', 'data-line': line, onclick: () => {
+      hear.classList.add('word');
+      word.textContent = LINES[line];
+      answers.forEach((node) => { node.hidden = false; });
+      say([line, 'recall-check']);
+    } }, icon('speaker'), word);
+    return {
+      stage: el('div', { class: 'stage' }, el('div', { class: 'pics one' }, pic(name, null,
+        el('i', { class: 'asked', style: `left:${spot.x / 2.4}%;top:${spot.y / 1.3}%` })))),
+      controls: [hear, ...answers], look: 'recall', lines: ['recall-' + me]
+    };
+  },
+
   // Until the answer is right.
   play(round, me) {
     const solved = () => later(600, () => round.balls > 1 ? go({ step: 'judge' }) : go({ step: 'goal', mine: 1, balls: withBalls(1) }));

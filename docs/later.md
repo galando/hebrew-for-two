@@ -2,6 +2,21 @@
 
 The direction that the parents agreed to. The numbers are a proposal and not a research finding, so change them when the children show otherwise.
 
+## Built already
+
+**Three stations at two levels.** Football, at home and in the park. Level 2 has a story and a description with a reason and a contrast, a description with six pictures and not four, two words to read together, and words of three letters to write. Level 3 is not written.
+
+**Both children choose the level together,** on the screen of the stations. The plan below was that each child moves up alone, but the tablets are not connected, so one tablet cannot know the level of the other child, and the pictures of a round must fit on both.
+
+**Words that return.** A word that a child opens with the help button is saved on that tablet. At the start of the next game, before the first round in which this child speaks, the tablet shows the picture with a ring around the thing. The child says the word to the other child, then presses to hear it, and then says if it was right.
+
+- Right: the word returns after three days, then after a week, and then it is learned.
+- Not yet: the word returns in the next game.
+- At most three words in a game, the longest waiting first. None in the practice.
+- This gives no balls. The other child is listening then anyway, so nobody waits in front of an empty screen.
+
+## Still ahead
+
 **First, one question.** Did they ask to play again on their own? If after three weeks they do not ask, fix the game before adding content.
 
 ## The route: 18 stations
