@@ -6,7 +6,7 @@ Parents are making it for their own children, who hear Hebrew at home and speak 
 
 ## Where things stand
 
-Version 1 is built and online at https://hebrew-for-two.galando.workers.dev/: a short practice and one station, football, that follow [docs/version-1.md](docs/version-1.md). Every merge to `main` should go online by itself. Still open: the recordings of the parents, and a try on the two real tablets.
+Version 1 is built and online at https://hebrew-for-two.galando.workers.dev/: a short practice, three stations (football, at home, in the park) at two levels, and words that return. [docs/version-1.md](docs/version-1.md) describes the screens, and [docs/later.md](docs/later.md) what was added after it. Every merge to `main` goes online by itself. Still open: the recordings of the parents, and a try on the two real tablets.
 
 | File | What it is |
 | --- | --- |
@@ -15,7 +15,7 @@ Version 1 is built and online at https://hebrew-for-two.galando.workers.dev/: a 
 | `site/rounds.js` | the five kinds of rounds and the help button |
 | `site/sound.js` | recordings, the Hebrew voice of the tablet, the cheer |
 | `site/state.js`, `site/screen.js`, `site/icons.js`, `site/style.css` | what the tablet remembers, small helpers, small drawings, the look |
-| `site/content.js` | the station: rounds, answers, hints, button texts |
+| `site/content.js` | the stations: rounds, answers, hints, button texts |
 | `site/lines.js` | every line that is said aloud |
 | `site/pictures.js` | all the drawings, as code |
 | `site/passwords.js` | how the two tablets stay together without a server |
@@ -23,7 +23,7 @@ Version 1 is built and online at https://hebrew-for-two.galando.workers.dev/: a 
 | `tools/play.mjs` | plays whole games on two tablets with real taps, also with mistakes and reloads |
 | `design/` | the demo that the parents approved, and all the drawings on one sheet |
 | `docs/recordings.md` | the list that the parents read aloud, in Hebrew |
-| `docs/later.md` | levels, more stations, and how to write one |
+| `docs/later.md` | the words that return, levels, more stations, and how to write one |
 | `docs/why.md` | the research behind the rules |
 
 ## Rules that hold

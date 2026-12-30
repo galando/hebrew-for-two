@@ -123,7 +123,7 @@ function chooseOne(round, solved) {
     rest(stage);
     later(REST, () => pics[i].classList.remove('chosen'));
   }));
-  const stage = pictures('four', pics);
+  const stage = pictures(pics.length > 4 ? 'six' : 'four', pics);
   return { stage };
 }
 
@@ -132,13 +132,13 @@ const choose = (round, me, solved, toKey) => round.speaker === me ? tellPictures
 function read(round, me, solved, toKey) {
   if (round.speaker !== me) return chooseOne(round, solved);
   const tiles = round.tiles.map((tile) => el('button', {
-    class: 'tile big', type: 'button', 'data-line': tile.line,
+    class: 'tile big' + (tile.space ? ' space' : ''), type: 'button', 'data-line': tile.line,
     onclick: (event) => {
       tiles.forEach((other) => other.classList.toggle('tapped', other === event.currentTarget));
       say([tile.line]);
     }
   }, tile.text));
-  return { stage: el('div', { class: 'stage letters' }, el('div', { class: 'row' }, tiles), alphabet(round)), controls: [keyButton(toKey)] };
+  return { stage: el('div', { class: 'stage letters' }, el('div', { class: 'row' + (tiles.length > 2 ? ' long' : '') }, tiles), alphabet(round)), controls: [keyButton(toKey)] };
 }
 
 // ---------- 3. compare: both children, the same park, five places ----------
