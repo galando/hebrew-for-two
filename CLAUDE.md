@@ -22,6 +22,8 @@ Version 1 is built and online at https://hebrew-for-two.galando.workers.dev/: a 
 | `tools/check.mjs` | checks the content |
 | `tools/play.mjs` | plays whole games on two tablets with real taps, also with mistakes and reloads |
 | `design/` | the demo that the parents approved, and all the drawings on one sheet |
+| `site/record.html`, `site/record.js` | the page on which the parents record the lines, not part of the game |
+| `tools/recordings.mjs` | puts the file from that page into the game |
 | `docs/recordings.md` | the list that the parents read aloud, in Hebrew |
 | `docs/later.md` | the words that return, levels, more stations, and how to write one |
 | `docs/why.md` | the research behind the rules |
