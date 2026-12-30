@@ -15,7 +15,8 @@ import { LINES } from '../site/lines.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const site = fileURLToPath(new URL('../site', import.meta.url));
 const [, , shots, only = ''] = process.argv;
-const [football] = STATIONS;
+const football = STATIONS.find((s) => s.id === 'football');
+const practice = STATIONS.find((s) => s.id === 'practice');
 const [story, describe, differences, read, write] = football.rounds;
 
 const problems = [];
@@ -95,6 +96,14 @@ class Tablet {
       const out = [];
       const { innerWidth: w, innerHeight: h } = window;
       if (document.documentElement.scrollHeight > h || document.documentElement.scrollWidth > w) out.push('the page scrolls');
+      const corner = document.querySelector('.corner')?.getBoundingClientRect();
+      for (const node of document.querySelectorAll('.button')) {
+        const box = node.getBoundingClientRect();
+        const style = getComputedStyle(node);
+        if (corner && box.width && box.left < corner.right && box.right > corner.left && box.top < corner.bottom && box.bottom > corner.top) out.push('the corner covers a button');
+        const light = (colour) => colour.match(/\d+/g).slice(0, 3).reduce((sum, part) => sum + Number(part), 0);
+        if (Math.abs(light(style.color) - light(style.backgroundColor)) < 200) out.push('a button cannot be read');
+      }
       for (const node of document.querySelectorAll('.screen *')) {
         const style = getComputedStyle(node);
         const box = node.getBoundingClientRect();
@@ -114,12 +123,12 @@ class Tablet {
   }
 }
 
-async function open(size, options) {
+async function open(size, options, station = 'football') {
   const blue = await Tablet.open('blue', size, options);
   const orange = await Tablet.open('orange', size, options);
   for (const tablet of [blue, orange]) {
     await tablet.tap(`.card.${tablet.colour}`);
-    await tablet.tap('.stations .card:not(:disabled)');
+    await tablet.tap(`.card[data-station="${station}"]`);
     await tablet.see('.round');
   }
   return [blue, orange];
@@ -130,7 +139,7 @@ const close = (...tablets) => Promise.all(tablets.map((t) => t.context.close()))
 async function give(tablet, round, hebrew = true, twoWay = false) {
   if (round.balls > 1) await tablet.tap(hebrew ? '.controls .dark' : '.controls .light');
   await tablet.see('.password');
-  const said = { picture: await tablet.page.locator('.password .pic').getAttribute('data-name'), balls: await tablet.count('.password .got') };
+  const said = { picture: await tablet.page.locator('.password .pic >> nth=1').getAttribute('data-name'), balls: await tablet.count('.password .got') };
   if (!twoWay) await tablet.tap('.controls .now');
   return said;
 }
@@ -212,6 +221,38 @@ game('The storage is blocked', WIDE, all, 8, { before: () => {
   Object.defineProperty(Storage.prototype, 'getItem', { value: (key) => key === 'hft.game' ? null : blocked(real) });
 } });
 
+// ---------- the practice, and the colour from the screen of the stations ----------
+
+for (const size of [WIDE, TALL, SMALL, SMALL_TALL]) plan(`The practice, ${size.width} by ${size.height}`, async () => {
+  const [blue, orange] = await open(size, {}, 'practice');
+  for (const [n, round] of practice.rounds.entries()) {
+    const [speaker, listener] = round.speaker === 'blue' ? [blue, orange] : [orange, blue];
+    await signs(blue, orange, n);
+    await speaker.look(`practice-${n}-speaker`);
+    await listener.look(`practice-${n}-listener`);
+    await listener.picture('book');
+    await listener.said('almost-picture-' + listener.colour);
+    await listener.rested();
+    await listener.picture(round.answer);
+    await listener.tap('.controls .dark');
+    await listener.see('.password');
+    await listener.look(`practice-${n}-give`);
+    await take(speaker, round, await give(listener, { balls: 1 }));
+  }
+  for (const tablet of [blue, orange]) {
+    await tablet.see('.end');
+    await tablet.look('practice-end');
+    need(await tablet.count('.end > .balls .got') === 4, `${tablet.colour} ends the practice with 4 balls`);
+    await tablet.tap('.controls .now');
+    await tablet.look('stations');
+  }
+  await blue.tap('.bar .button');
+  need(await blue.count('.setup') === 1, 'the colour can be changed from the stations');
+  await blue.tap('.card.orange');
+  need(await blue.count('.stations.orange') === 1, 'and the tablet returns to the stations');
+  await close(blue, orange);
+});
+
 // ---------- every wrong answer, the help button, and a reload in the middle of every step ----------
 // The station is cut into three parts that run at the same time. A part starts from what the part before leaves.
 
@@ -278,9 +319,9 @@ for (const size of [WIDE, TALL]) {
     for (const tablet of [blue, orange]) {
       await tablet.tap(`.card.${tablet.colour}`);
       await tablet.look('stations');
-      await tablet.page.locator('.stations .card >> nth=1').tap({ force: true });
+      await tablet.page.locator('.card[data-station="home"]').tap({ force: true });
       need(await tablet.count('.stations') === 1, 'a pale station does not open');
-      await tablet.tap('.stations .card');
+      await tablet.tap('.card[data-station="football"]');
     }
     need(await blue.page.locator('.who b').textContent() === 'אבגדהוז', 'the first name is in the top bar');
 
@@ -429,7 +470,7 @@ plan('With recordings', async () => {
     await tablet.context.route('**/audio/*.mp3', (route) => route.fulfill({ contentType: 'audio/mpeg', body: wav(0.1 + 0.01 * KEYS.indexOf(path.basename(route.request().url(), '.mp3'))) }));
     await tablet.page.reload();
     await tablet.tap(`.card.${colour}`);
-    await tablet.tap('.stations .card');
+    await tablet.tap('.card[data-station="football"]');
     opened.push(tablet);
   }
   const [blue, orange] = opened;

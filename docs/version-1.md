@@ -15,7 +15,7 @@ Both tablets open the same page and hold the same content. Each one checks only 
 At the end of a round:
 
 1. The listener gets it right. The listener's tablet shows the goal picture and asks if the other child spoke Hebrew. Yes gives two balls, not yet gives one.
-2. It then shows a password, one of six pictures, and the number of balls.
+2. It then shows a password, one of six pictures, and the number of balls, beside a drawing of one child who tells and one who listens.
 3. The child says both aloud: ״שמש, שני כדורים״.
 4. The speaker presses the key on the other tablet, taps the sun among the six pictures, and then taps one ball or two.
 5. The speaker's tablet plays the full sentence and opens the next round. The listener's tablet has its own button for the next round.
@@ -34,7 +34,7 @@ A real connection can be added later without changing the game. Do not add one n
 
 **Setup, once.** Two large figures, blue and orange. A parent taps one, and the tablet remembers it. There is an optional field for a first name. The name stays on this tablet and takes the place of כחול or כתום in the top bar.
 
-**Stations.** Three large pictures from `STATIONS`. A station without rounds is pale and does not answer a tap. Both children tap the same picture.
+**Stations.** Large pictures from `STATIONS`. The first one is a practice of two short rounds, in which each child tells once and listens once. A button in the top bar changes the colour of the tablet. A station without rounds is pale and does not answer a tap. Both children tap the same picture.
 
 **A round.** The top bar has the colour of the player. It shows the name, five signs for the five rounds (circle, triangle, square, star, heart) with the current one lit, the balls so far out of eight, and a button that repeats the instruction. The signs let two children who cannot read see that they are in the same round.
 

@@ -8,6 +8,28 @@ export const PASSWORDS = ['ball', 'dog', 'tree', 'house', 'sun', 'cup'];
 
 export const ALPHABET = 'אבגדהוזחטיכלמנסעפצקרשת';
 
+// The practice: two short rounds, so that each child tells once and listens once,
+// and both meet the password before the first real game.
+const EASY = ['bird', 'cat', 'book', 'icecream'];
+const PRACTICE = [
+  {
+    id: 'practice-blue', kind: 'choose', name: 'אימון ראשון', balls: 2,
+    speaker: 'blue', listener: 'orange', role: { blue: 'מספר', orange: 'בוחרת' },
+    speakerSees: ['cat'], listenerSees: EASY, answer: 'cat',
+    say: { blue: 'say-picture-blue', orange: 'which-picture-orange' },
+    almost: 'almost-picture-orange',
+    help: { 'cat': [{ line: 'word-cat', x: 120, y: 82 }] }
+  },
+  {
+    id: 'practice-orange', kind: 'choose', name: 'אימון שני', balls: 2,
+    speaker: 'orange', listener: 'blue', role: { blue: 'בוחר', orange: 'מספרת' },
+    speakerSees: ['icecream'], listenerSees: EASY, answer: 'icecream',
+    say: { orange: 'say-picture', blue: 'which-picture-blue' },
+    almost: 'almost-picture-blue',
+    help: { 'icecream': [{ line: 'word-icecream', x: 120, y: 44 }] }
+  }
+];
+
 const FOOTBALL = [
   // Round 1. Blue tells a story in three pictures. Orange puts three out of four in order.
   {
@@ -135,6 +157,7 @@ const FOOTBALL = [
 ];
 
 export const STATIONS = [
+  { id: 'practice', name: 'אימון', picture: 'tell-blue', rounds: PRACTICE },
   { id: 'football', name: 'כדורגל', picture: 'ball', rounds: FOOTBALL },
   { id: 'home', name: 'בבית', picture: 'house', rounds: [] },     // content not written yet
   { id: 'park', name: 'בפארק', picture: 'tree', rounds: [] }      // content not written yet
@@ -145,7 +168,7 @@ export const STATIONS = [
 export const LABELS = {
   blue: 'כחול', orange: 'כתום',
   whoPlays: 'מי משחק בטאבלט הזה?', firstName: 'שם פרטי, לא חובה',
-  help: 'איך אומרים?', repeat: 'עוד פעם', key: 'יש סיסמה', back: 'חזרה',
+  help: 'איך אומרים?', repeat: 'עוד פעם', key: 'קיבלתי סיסמה', back: 'חזרה',
   hebrewYes: 'היה בעברית', hebrewNo: 'עוד לא',
   same: 'אותו דבר', different: 'שונה',
   next: 'לסיבוב הבא', finish: 'לסיום',
@@ -167,5 +190,7 @@ export const PICTURE_NAMES = {
   'park-b': 'פארק: חתול מטפס על העץ, ילד קורא ספר, כלב משחק בכדור',
   'fish': 'דג', 'roof': 'גג', 'hand': 'יד', 'page': 'דף',
   'ball': 'כדור', 'dog': 'כלב', 'tree': 'עץ', 'house': 'בית', 'sun': 'שמש', 'cup': 'כוס',
+  'bird': 'ציפור', 'cat': 'חתול', 'book': 'ספר', 'icecream': 'גלידה',
+  'tell-blue': 'ילד אומר משהו וילדה מקשיבה', 'tell-orange': 'ילדה אומרת משהו וילד מקשיב',
   'goal': 'גול', 'player-blue': 'ילד בחולצה כחולה', 'player-orange': 'ילדה בשמלה כתומה'
 };

@@ -6,7 +6,7 @@ Parents are making it for their own children, who hear Hebrew at home and speak 
 
 ## Where things stand
 
-Version 1 is built: one station, football, that follows [docs/version-1.md](docs/version-1.md). Still open: the recordings of the parents, putting it online, and a try on the two real tablets.
+Version 1 is built and online at https://hebrew-for-two.galando.workers.dev/: a short practice and one station, football, that follow [docs/version-1.md](docs/version-1.md). Every merge to `main` should go online by itself. Still open: the recordings of the parents, and a try on the two real tablets.
 
 | File | What it is |
 | --- | --- |

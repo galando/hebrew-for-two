@@ -68,8 +68,14 @@ function setupScreen() {
 
 function stationsScreen() {
   hush();
-  show('stations ' + state.player, el('header', { class: 'bar' }, who()), el('div', { class: 'cards' }, STATIONS.map((s) =>
-    el('button', { class: 'card', type: 'button', disabled: s.rounds.length === 0, onclick: () => openStation(s) }, pic(s.picture), el('span', {}, s.name)))));
+  show('stations ' + state.player, el('header', { class: 'bar' }, who(), button('light', 'swap', LABELS.changeColour, changeColour)), el('div', { class: 'cards' }, STATIONS.map((s) =>
+    el('button', { class: 'card', type: 'button', 'data-station': s.id, disabled: s.rounds.length === 0, onclick: () => openStation(s) }, pic(s.picture), el('span', {}, s.name)))));
+}
+
+function changeColour() {
+  state.player = null;
+  save();
+  render();
 }
 
 function openStation(s) {
@@ -89,7 +95,7 @@ function endScreen() {
     el('header', { class: 'bar' }, who()),
     el('h1', {}, LABELS.won),
     balls(sum(game.balls), sum(rounds.map((round) => round.balls))),
-    el('h2', {}, LABELS.words),
+    today.length > 0 && el('h2', {}, LABELS.words),
     el('div', { class: 'words' }, today.map((line) => el('button', {
       class: 'chip', type: 'button', 'data-line': line,
       onclick: (event) => {
@@ -99,7 +105,7 @@ function endScreen() {
     }, LINES[line]))),
     el('div', { class: 'controls' }, button('now', 'stations', LABELS.stations, startOver)),
     corner(game.last));
-  say(['end']);
+  say([today.length > 0 ? 'end' : 'goal']);
 }
 
 function startOver() {
@@ -177,7 +183,7 @@ const STEPS = {
   give(round, me) {
     const password = myPassword();
     return {
-      stage: el('div', { class: 'stage' }, el('div', { class: 'password' }, pic(password.picture), balls(password.balls))),
+      stage: el('div', { class: 'stage' }, el('div', { class: 'password' }, pic('tell-' + me), pic(password.picture), balls(password.balls))),
       controls: [round.kind === 'compare' ? button('now', 'key', LABELS.key, () => go({ step: 'take' })) : onwards()],
       lines: ['give-' + me]
     };
@@ -240,7 +246,7 @@ function menu() {
   }, el('div', {},
     round > 0 && button('light', 'back', LABELS.previousRound, () => enterRound(round - 1)),
     button('light', 'next', last ? LABELS.finish : LABELS.next, () => enterRound(round + 1)),
-    button('light', 'swap', LABELS.changeColour, () => { state.player = null; save(); render(); }),
+    button('light', 'swap', LABELS.changeColour, changeColour),
     button('light', 'repeat', LABELS.startOver, startOver)));
   document.querySelector('.screen').append(dialog);
   dialog.showModal();

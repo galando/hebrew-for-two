@@ -116,6 +116,16 @@ const park = (a) => [
 const icon = (ground, list) => [R(0, 0, 240, 130, ground), ...list];
 const house = (wall) => [P('M82 56H158V116H82Z', wall), P('M68 60L120 14L172 60Z', '#E0245E'), R(110, 80, 20, 36, '#2459E0'), R(90, 68, 14, 14, '#8FD0F5'), R(136, 68, 14, 14, '#8FD0F5')];
 
+const PLAYERS = {
+  blue: { hair: '#5B3A1E', shirt: '#2459E0', sleeve: '#2459E0' },
+  orange: { ...GIRL, shirt: '#FF8A3D' }
+};
+const tell = (speaker, listener) => icon('#FFF0C2', [
+  ...G('translate(4 6) scale(1.08)', kid({ ...speaker, look: 2, front: [E(50, 38.5, 10, 5.5, SKIN), E(51, 39, 5, 5.5, INK)], arms: 'M40 56L28 72M60 56L76 50' })),
+  L('M98 36Q104 44 98 52M110 28Q120 44 110 60M122 20Q136 44 122 68', '#E0245E', 6),
+  ...G('translate(130 6) scale(1.08)', kid({ ...listener, look: -2, arms: 'M40 56L22 46L29 34M60 56L72 72' }))
+]);
+
 const DRAW = {
   // round 1, the story
   'story-1': () => [...field(), ...net(8, 34, 66, 70), shadow(126, 112, 26), shadow(212, 112, 18),
@@ -157,9 +167,19 @@ const DRAW = {
   'sun': () => icon('#BFE6FF', [L('M120 8V24M120 106V122M63 65H79M161 65H177M80 25L91 36M149 94L160 105M80 105L91 94M149 36L160 25', '#FF8A3D', 8), C(120, 65, 31, '#FFC21A')]),
   'cup': () => icon('#E6DEFF', [L('M146 48C178 44 178 88 142 86', '#2459E0', 9), P('M82 34H150L142 108Q141 116 132 116H100Q91 116 90 108Z', '#2459E0'), P('M85 58H147L145 74H87Z', WHITE)]),
 
+  // the practice
+  'bird': () => icon('#CDE8FF', G('translate(126 68) scale(3.4)', [L('M-3 5V13M3 5V13', '#A8740B', 1.8), E(0, 0, 10, 7, '#E0245E'), C(-8, -5, 5.5, '#E0245E'), P('M-13 -5L-19 -3L-13 -2Z', '#FFC21A'), P('M8 -3L19 -8L10 3Z', '#A3123F'), C(-9.5, -6, 1.4, INK)])),
+  'cat': () => icon('#FFF0C2', G('translate(58 28) scale(2.2)', cat(false))),
+  'book': () => icon('#E3F4C9', [P('M46 30L120 44L194 30V98L120 112L46 98Z', WHITE, '#E0245E', 8), L('M120 44V112', '#E0245E', 5), L('M62 50L104 58M62 66L104 74M178 50L136 58M178 66L136 74', '#8A90A8', 4)]),
+  'icecream': () => icon('#E6DEFF', [P('M92 58H148L120 122Z', '#E9B877'), C(120, 40, 31, '#FF8FB1')]),
+
+  // one child says the password and the other one listens
+  'tell-blue': () => tell(PLAYERS.blue, PLAYERS.orange),
+  'tell-orange': () => tell(PLAYERS.orange, PLAYERS.blue),
+
   // the two players, on the setup screen
-  'player-blue': () => icon('#CDE8FF', G('translate(63 4) scale(1.13)', kid({ hair: '#5B3A1E', shirt: '#2459E0', sleeve: '#2459E0', arms: 'M38 55L24 70M62 55L80 40' }))),
-  'player-orange': () => icon('#FFF0C2', G('translate(63 4) scale(1.13)', kid({ ...GIRL, shirt: '#FF8A3D', arms: 'M42 55L22 40M58 55L74 70' }))),
+  'player-blue': () => icon('#CDE8FF', G('translate(63 4) scale(1.13)', kid({ ...PLAYERS.blue, arms: 'M38 55L24 70M62 55L80 40' }))),
+  'player-orange': () => icon('#FFF0C2', G('translate(63 4) scale(1.13)', kid({ ...PLAYERS.orange, arms: 'M42 55L22 40M58 55L74 70' }))),
 
   // the celebration
   'goal': () => [R(0, 0, 240, 130, '#2F8F4E'), R(0, 104, 240, 26, '#6DBB45'), ...net(40, 22, 160, 84, 7), ...ball(120, 96, 0.95)]

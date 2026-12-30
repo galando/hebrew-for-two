@@ -73,6 +73,13 @@ export const LINES = {
   'almost-first': 'לא האות הזאת. מה שומעים בהתחלה?',                                                 // blue hears
   'almost-last': 'לא האות הזאת. מה שומעים בסוף?',                                                    // blue hears
 
+  // the practice
+  'say-picture-blue': 'תגיד לה מה אתה רואה.', // blue hears
+  'which-picture-orange': 'מה הוא אמר? תלחצי על התמונה.', // orange hears
+  'which-picture-blue': 'מה היא אמרה? תלחץ על התמונה.', // blue hears
+  'almost-picture-orange': 'זה לא זה. תבקשי ממנו להגיד שוב.', // orange hears
+  'almost-picture-blue': 'זה לא זה. תבקש ממנה להגיד שוב.', // blue hears
+
   // ---------- 4. the password, and the end ----------
   'goal': 'גול!',
   'judge-orange': 'הוא דיבר בעברית?',                                                                // orange hears

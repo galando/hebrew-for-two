@@ -47,7 +47,7 @@ for (const station of STATIONS) {
     }
     if (round.kind === 'choose') {
       need(round.listenerSees.includes(round.answer) && round.answer === round.speakerSees[0], `${where}: the answer is not the picture that the speaker sees`);
-      for (const name of round.listenerSees) need(name === round.answer || round.almost[name], `${where}: no hint for ${name}`);
+      for (const name of round.listenerSees) need(name === round.answer || typeof round.almost === 'string' || round.almost[name], `${where}: no hint for ${name}`);
     }
     if (round.kind === 'compare') need(round.places.some((p) => p.same) && round.places.some((p) => !p.same), `${where}: needs places that are the same and places that are not`);
     if (round.kind === 'read') { need(round.listenerSees.includes(round.answer), `${where}: the answer is not on the listener's tablet`); need(LINES[round.line] === round.word, `${where}: the word and its line differ`); round.tiles.forEach((t) => line(t.line, where)); }
@@ -57,7 +57,7 @@ for (const station of STATIONS) {
     }
     (round.newLetters || []).forEach((letter) => need(ALPHABET.includes(letter), `${where}: ${letter} is not a letter`));
   }
-  if (station.rounds.length) need(station.rounds.reduce((sum, round) => sum + round.balls, 0) === 8, `${station.id}: a station gives eight balls`);
+  if (station.rounds.length) need(station.rounds.reduce((sum, round) => sum + round.balls, 0) === (station.id === 'practice' ? 4 : 8), `${station.id}: a station gives eight balls, and the practice four`);
 
   // two tablets must agree, and one game must not repeat a password
   for (let d = 0; d < 400 && station.rounds.length; d++) {
