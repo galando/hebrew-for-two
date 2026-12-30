@@ -77,7 +77,7 @@ A missing word never stops the game, and using the button costs nothing.
 - The goal is a short cheer made with Web Audio, and the line `goal`.
 - Browsers allow sound only after a tap. The tap on a station is that tap.
 
-**When recordings arrive.** The parents send one long recording for each part, with two seconds of silence after each line. Cut it at the silences with ffmpeg and compare the number of pieces with the number of lines. If they are equal, name the pieces by the keys in `lines.js`, bring them to the same volume, save them as mp3 and add the keys to `RECORDED`. If they are not equal, say which part it is and ask for it again. Do not guess.
+**When recordings arrive.** The parents record on `site/record.html`, one line at a time, and send one zip file in which every file has its key as a name. `node tools/recordings.mjs <file>` cuts the silence, gives all lines the same volume, saves them as mp3 and writes `RECORDED` again. A later file adds to the earlier ones. If a parent sends one long recording instead, cut it at the silences and compare the number of pieces with the number of lines. If they are not equal, ask again. Do not guess.
 
 ## What stays on the tablet
 
