@@ -36,6 +36,10 @@ export const LINES = {
   'sound-da': 'דָה',
   'sound-g': 'ג',
 
+  // the word that was read and the word that was written, for the end screen
+  'word-fish': 'דָּג',
+  'word-hand': 'יָד',
+
   // ---------- 2. the full sentences at the end of a round ----------
   'model-story': 'השוער אכל בננה וזרק את הקליפה על הדשא. כשהחלוץ בעט, השוער החליק עליה והכדור נכנס לשער.',
   'model-feed': 'הילדה עם הכובע הצהוב מאכילה את הכלב, והחתול ישן על הכיסא.',

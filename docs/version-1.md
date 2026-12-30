@@ -81,7 +81,7 @@ A missing word never stops the game, and using the button costs nothing.
 
 ## What stays on the tablet
 
-Only `localStorage`, and nothing is ever sent: `hft.player`, `hft.name`, `hft.game` (day, station, round, balls), so that a reload returns to the same round, and `hft.words` (key, how many times, last day), which version 2 will use. The game must also work when the storage is empty or blocked.
+Only `localStorage`, and nothing is ever sent: `hft.player`, `hft.name`, `hft.game` (day, station, round, the step inside the round, the balls of each round, the last password), so that a reload returns to the same place, and `hft.words` (key, how many times, last day), which version 2 will use. The game must also work when the storage is empty or blocked.
 
 ## Look
 
@@ -114,15 +114,17 @@ The pictures in [design](../design) show the demo that the parents approved. Kee
 
 ## Done means
 
-- [ ] Two browser windows, one blue and one orange, play the whole station with real taps and both end with eight balls.
-- [ ] The same with wrong answers in every round: the extra picture, a wrong order, each of the three wrong pictures with its own hint, a wrong place, a wrong word, both wrong letters, a wrong password.
-- [ ] A game in which one child was not speaking Hebrew ends with the same score on both tablets.
-- [ ] A reload in the middle of any round returns to that round.
-- [ ] Both sizes, wide and tall, with a screenshot of every screen that you have looked at.
-- [ ] With no recordings at all, nothing is stuck and nothing is an error.
-- [ ] The network log shows no request to any other address.
-- [ ] `node tools/check.mjs` passes.
+- [x] Two browser windows, one blue and one orange, play the whole station with real taps and both end with eight balls.
+- [x] The same with wrong answers in every round: the extra picture, a wrong order, each of the three wrong pictures with its own hint, a wrong place, a wrong word, both wrong letters, a wrong password.
+- [x] A game in which one child was not speaking Hebrew ends with the same score on both tablets.
+- [x] A reload in the middle of any round returns to that round.
+- [x] Both sizes, wide and tall, with a screenshot of every screen that you have looked at.
+- [x] With no recordings at all, nothing is stuck and nothing is an error.
+- [x] The network log shows no request to any other address.
+- [x] `node tools/check.mjs` passes.
 - [ ] Then a real try on the two real tablets: sound, Hebrew voice, full screen, wake lock.
+
+`node tools/play.mjs` repeats everything above that does not need a real tablet.
 
 ## Not in version 1
 

@@ -1,0 +1,271 @@
+// The game on one tablet: which screen is shown, and what comes after it.
+//
+// state.game keeps everything that a reload needs:
+//   day      the day of the passwords, read once when the station opens
+//   station  the id of the station
+//   round    the number of the round, and after the last one the end screen
+//   step     where this tablet stands inside the round, a key of STEPS
+//   balls    the balls of each round, so that a round that is played again counts once
+//   mine     the number that this child gives together with the password
+//   last     the password of the round before, for the corner
+
+import { STATIONS, PASSWORDS, LABELS, PICTURE_NAMES } from './content.js';
+import { LINES } from './lines.js';
+import { today, givers, passwordFor } from './passwords.js';
+import { state, save } from './state.js';
+import { say, hush, loadRecordings, isRecorded } from './sound.js';
+import { el, icon, pic, button, balls, later, show } from './screen.js';
+import { SIGNS } from './icons.js';
+import { KINDS, rest, isResting } from './rounds.js';
+
+const station = () => STATIONS.find((s) => s.id === state.game.station);
+const currentRound = () => station().rounds[state.game.round];
+const sum = (list) => list.reduce((total, n) => total + (n || 0), 0);
+
+function render() {
+  const { player, game } = state;
+  const inRound = Boolean(player && game && game.round < station().rounds.length);
+  keepAwake(inRound);
+  if (!player) return setupScreen();
+  if (!game) return stationsScreen();
+  if (!inRound) return endScreen();
+  roundScreen();
+}
+
+function go(changes) {
+  Object.assign(state.game, changes);
+  save();
+  render();
+}
+const enterRound = (round, last = null) => go({ round, step: 'play', mine: 0, last });
+const withBalls = (count) => Object.assign([...state.game.balls], { [state.game.round]: count });
+
+function nextRound() {
+  enterRound(state.game.round + 1, givers(currentRound()).includes(state.player) ? myPassword() : null);
+}
+const myPassword = () => ({
+  picture: passwordFor(state.game.day, station(), currentRound().id, state.player),
+  balls: state.game.mine
+});
+
+// ---------- setup, stations, end ----------
+
+function setupScreen() {
+  hush();
+  const name = el('input', { type: 'text', value: state.name, placeholder: LABELS.firstName, 'aria-label': LABELS.firstName, maxlength: 14, autocomplete: 'off', spellcheck: 'false' });
+  const figure = (player) => el('button', {
+    class: 'card ' + player, type: 'button',
+    onclick: () => {
+      state.player = player;
+      state.name = name.value.trim();
+      if (state.game) Object.assign(state.game, { step: 'play', mine: 0, last: null });
+      save();
+      render();
+    }
+  }, pic('player-' + player), el('span', {}, LABELS[player]));
+  show('setup', el('h1', {}, LABELS.whoPlays), name, el('div', { class: 'cards' }, figure('blue'), figure('orange')));
+}
+
+function stationsScreen() {
+  hush();
+  show('stations ' + state.player, el('header', { class: 'bar' }, who()), el('div', { class: 'cards' }, STATIONS.map((s) =>
+    el('button', { class: 'card', type: 'button', disabled: s.rounds.length === 0, onclick: () => openStation(s) }, pic(s.picture), el('span', {}, s.name)))));
+}
+
+function openStation(s) {
+  loadRecordings();
+  state.game = { day: today(), station: s.id, balls: [] };
+  enterRound(0);
+}
+
+function endScreen() {
+  const { game, words } = state;
+  const { rounds } = station();
+  const today = [
+    ...Object.keys(words).filter((line) => words[line].day === game.day && LINES[line]),
+    ...rounds.filter((round) => round.line).map((round) => round.line)
+  ];
+  show('end ' + state.player,
+    el('header', { class: 'bar' }, who()),
+    el('h1', {}, LABELS.won),
+    balls(sum(game.balls), sum(rounds.map((round) => round.balls))),
+    el('h2', {}, LABELS.words),
+    el('div', { class: 'words' }, today.map((line) => el('button', {
+      class: 'chip', type: 'button', 'data-line': line,
+      onclick: (event) => {
+        document.querySelectorAll('.chip').forEach((chip) => chip.classList.toggle('tapped', chip === event.currentTarget));
+        say([line]);
+      }
+    }, LINES[line]))),
+    el('div', { class: 'controls' }, button('now', 'stations', LABELS.stations, startOver)),
+    corner(game.last));
+  say(['end']);
+}
+
+function startOver() {
+  state.game = null;
+  save();
+  render();
+}
+
+// ---------- a round ----------
+
+const who = (role) => el('div', { class: 'who' }, el('b', {}, state.name || LABELS[state.player]), role && el('span', {}, role));
+
+function bar(repeat) {
+  const { rounds } = station();
+  const { round, balls: earned } = state.game;
+  const signs = rounds.map((r, i) => i === round
+    ? holdable(el('button', { class: 'sign now', type: 'button', 'aria-label': r.name }, icon(SIGNS[i])), menu)
+    : el('span', { class: 'sign' }, icon(SIGNS[i])));
+  return el('header', { class: 'bar' },
+    who(rounds[round].role[state.player]),
+    el('div', { class: 'signs' }, signs),
+    balls(sum(earned), sum(rounds.map((r) => r.balls))),
+    el('button', { class: 'repeat', type: 'button', 'aria-label': LABELS.repeat, onclick: repeat }, icon('repeat')));
+}
+
+// The last password, small, for a child who missed it.
+const corner = (password) => password && el('div', { class: 'corner', role: 'img', 'aria-label': PICTURE_NAMES[password.picture] }, pic(password.picture), balls(password.balls));
+
+function roundScreen() {
+  const round = currentRound();
+  const step = STEPS[state.game.step] || STEPS.play;
+  const view = step(round, state.player);
+  // The instruction, and after it what the screen does by itself. A second press starts both again.
+  const prompt = () => say(view.lines).then((finished) => { if (finished) view.then?.(); });
+  // The password of this tablet stays in the corner until the other child surely has it:
+  // during the next round, and in the differences round while the other password is asked for.
+  const inCorner = step === STEPS.play ? state.game.last
+    : round.kind === 'compare' && (step === STEPS.take || step === STEPS.count) ? myPassword() : null;
+  show(`round ${state.player} ${view.look || ''} ${inCorner && !view.controls ? 'has-corner' : ''}`,
+    bar(prompt),
+    view.stage,
+    view.controls && el('div', { class: 'controls' }, view.controls),
+    corner(inCorner));
+  prompt();
+}
+
+const goalPicture = (...children) => el('div', { class: 'stage' }, el('div', { class: 'pics one goal' }, pic('goal'), ...children));
+const onwards = () => button('now', 'next', state.game.round + 1 < station().rounds.length ? LABELS.next : LABELS.finish, nextRound);
+
+const STEPS = {
+  // Until the answer is right.
+  play(round, me) {
+    const solved = () => later(600, () => round.balls > 1 ? go({ step: 'judge' }) : go({ step: 'goal', mine: 1, balls: withBalls(1) }));
+    const lines = [round.say[me]];
+    if (round.speaker === me && station().rounds.find((r) => r.speaker === me) === round) lines.push('wait-' + me);
+    return { ...KINDS[round.kind](round, me, solved, () => go({ step: 'take' })), lines };
+  },
+
+  // The listener, in a round without the question about Hebrew.
+  goal: () => ({
+    stage: goalPicture(), lines: ['cheer', 'goal'],
+    then: () => later(500, () => go({ step: 'give' }))
+  }),
+
+  // The listener says if the other child spoke Hebrew.
+  judge(round, me) {
+    const judged = (count) => () => go({ step: 'give', mine: count, balls: round.kind === 'compare' ? state.game.balls : withBalls(count) });
+    return {
+      stage: goalPicture(), lines: ['cheer', 'goal', 'judge-' + me],
+      controls: [button('dark', 'thumb', LABELS.hebrewYes, judged(2)), button('light', 'notYet', LABELS.hebrewNo, judged(1))]
+    };
+  },
+
+  // The listener sees the password and says it aloud.
+  give(round, me) {
+    const password = myPassword();
+    return {
+      stage: el('div', { class: 'stage' }, el('div', { class: 'password' }, pic(password.picture), balls(password.balls))),
+      controls: [round.kind === 'compare' ? button('now', 'key', LABELS.key, () => go({ step: 'take' })) : onwards()],
+      lines: ['give-' + me]
+    };
+  },
+
+  // The speaker taps the password that the other child said.
+  take(round, me) {
+    const right = passwordFor(state.game.day, station(), round.id, me === 'blue' ? 'orange' : 'blue');
+    let done = false;
+    const pics = PASSWORDS.map((name, i) => pic(name, () => {
+      if (done || isResting(stage)) return;
+      if (name !== right) { say(['wrong-' + me]); return rest(stage); }
+      done = true;
+      pics[i].classList.add('chosen');
+      later(500, () => round.balls > 1 ? go({ step: 'count' }) : go({ step: 'won', balls: withBalls(1) }));
+    }));
+    const stage = el('div', { class: 'stage' }, el('div', { class: 'pics six' }, pics));
+    return {
+      stage, lines: ['take-' + me],
+      controls: [button('light', 'back', LABELS.back, () => go({ step: round.kind === 'compare' ? 'give' : 'play' }))]
+    };
+  },
+
+  // The speaker taps the number of balls. After the differences the smaller number counts.
+  count(round) {
+    const count = (n) => el('button', { class: 'count', type: 'button', 'aria-label': String(n), onclick: () => go({ step: 'won', balls: withBalls(round.kind === 'compare' ? Math.min(n, state.game.mine) : n) }) }, balls(n));
+    return { stage: el('div', { class: 'stage' }, el('div', { class: 'counts' }, count(1), count(2))), lines: ['balls'] };
+  },
+
+  // The speaker hears the full sentence, and the next round opens.
+  won(round) {
+    const text = round.model && LINES[round.model];
+    const pause = text && !isRecorded(round.model) ? 90 * text.length : 1200;
+    return {
+      stage: goalPicture(text && el('p', { class: 'model' }, text)), look: text ? 'told' : '',
+      controls: [onwards()],
+      lines: text ? ['cheer', round.model] : ['cheer'],
+      then: () => later(pause, nextRound)
+    };
+  }
+};
+
+// ---------- for a parent ----------
+
+function holdable(node, action) {
+  let timer;
+  node.addEventListener('pointerdown', () => { clearTimeout(timer); timer = later(2000, action); });
+  for (const end of ['pointerup', 'pointerleave', 'pointercancel']) node.addEventListener(end, () => clearTimeout(timer));
+  return node;
+}
+
+function menu() {
+  const { round } = state.game;
+  const last = round + 1 === station().rounds.length;
+  let outside = false; // the finger that opened the menu must not close it
+  const dialog = el('dialog', {
+    class: 'menu', onclose: () => dialog.remove(),
+    onpointerdown: (event) => { outside = event.target === dialog; },
+    onclick: (event) => { if (outside && event.target === dialog) dialog.close(); }
+  }, el('div', {},
+    round > 0 && button('light', 'back', LABELS.previousRound, () => enterRound(round - 1)),
+    button('light', 'next', last ? LABELS.finish : LABELS.next, () => enterRound(round + 1)),
+    button('light', 'swap', LABELS.changeColour, () => { state.player = null; save(); render(); }),
+    button('light', 'repeat', LABELS.startOver, startOver)));
+  document.querySelector('.screen').append(dialog);
+  dialog.showModal();
+}
+
+// The tablet stays lit during a round, also while the children only talk.
+let lamp = null;
+let lampWanted = false;
+function keepAwake(wanted) {
+  lampWanted = wanted;
+  if (wanted && !lamp) {
+    const asked = navigator.wakeLock?.request('screen').then((lock) => {
+      lock.addEventListener('release', () => { if (lamp === asked) lamp = null; }); // the browser lets go when the page is hidden
+      return lock;
+    }).catch(() => { if (lamp === asked) lamp = null; });
+    lamp = asked;
+  } else if (!wanted && lamp) {
+    lamp.then((lock) => lock?.release());
+    lamp = null;
+  }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(lampWanted); });
+
+// A long press opens the menu of the browser, except in the field for the name.
+addEventListener('contextmenu', (event) => { if (event.target.tagName !== 'INPUT') event.preventDefault(); });
+
+if (state.game) loadRecordings();
+render();

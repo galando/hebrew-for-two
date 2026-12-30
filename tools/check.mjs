@@ -28,6 +28,7 @@ for (const station of STATIONS) {
     sees.forEach((name) => picture(name, where));
     Object.values(round.say).forEach((key) => line(key, where));
     if (round.model) line(round.model, where);
+    if (round.line) line(round.line, where);
     const almost = round.almost;
     (typeof almost === 'string' ? [almost] : Object.values(almost)).forEach((key) => line(key, where));
 
@@ -49,8 +50,11 @@ for (const station of STATIONS) {
       for (const name of round.listenerSees) need(name === round.answer || round.almost[name], `${where}: no hint for ${name}`);
     }
     if (round.kind === 'compare') need(round.places.some((p) => p.same) && round.places.some((p) => !p.same), `${where}: needs places that are the same and places that are not`);
-    if (round.kind === 'read') { need(round.listenerSees.includes(round.answer), `${where}: the answer is not on the listener's tablet`); round.tiles.forEach((t) => line(t.line, where)); }
-    if (round.kind === 'write') need(round.answer.every((letter) => round.letters.includes(letter)), `${where}: a letter of the answer is missing`);
+    if (round.kind === 'read') { need(round.listenerSees.includes(round.answer), `${where}: the answer is not on the listener's tablet`); need(LINES[round.line] === round.word, `${where}: the word and its line differ`); round.tiles.forEach((t) => line(t.line, where)); }
+    if (round.kind === 'write') {
+      need(round.answer.every((letter) => round.letters.includes(letter)), `${where}: a letter of the answer is missing`);
+      need((LINES[round.line] || '').replace(/[\u05B0-\u05C7]/g, '') === round.answer.join(''), `${where}: the word and its line differ`);
+    }
     (round.newLetters || []).forEach((letter) => need(ALPHABET.includes(letter), `${where}: ${letter} is not a letter`));
   }
   if (station.rounds.length) need(station.rounds.reduce((sum, round) => sum + round.balls, 0) === 8, `${station.id}: a station gives eight balls`);
