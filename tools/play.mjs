@@ -296,7 +296,7 @@ const help = async (tablet, title) => {
   for (const line of lines) {
     await tablet.page.locator(`.mark[data-line="${line}"]`).tap();
     need(await tablet.page.locator('.help span').textContent() === LINES[line], `${tablet.colour} sees ${line}`);
-    need(!(await tablet.page.evaluate(() => window.said)).includes(LINES[line]), `the tablet does not read ${line} by itself`);
+    await tablet.said(line);
   }
   await tablet.look(title + '-word');
   await tablet.page.waitForFunction(() => !document.querySelector('.help.word'), null, { timeout: 5000 });
@@ -377,6 +377,7 @@ for (const size of [WIDE, TALL]) {
     let said = await give(orange, { balls: 1 });
     await wrongPassword(blue, story, said);
     need(await blue.page.locator('.model').textContent() === LINES['model-story'], 'blue sees the full sentence');
+    await blue.said('model-story');
     await reload(blue, 'the full sentence');
     await blue.look('model');
     await signs(blue, orange, 1);
@@ -434,6 +435,10 @@ for (const size of [WIDE, TALL]) {
     const [blue, orange] = await startAt(size, 3, [2, 1, 1]);
     // round 4
     await blue.tap('.tile >> nth=0');
+    await blue.said('sound-da');
+    await blue.tap('.tile >> nth=1');
+    await blue.page.waitForTimeout(300);
+    need(!(await blue.page.evaluate(() => window.said)).includes(LINES['sound-g']), 'the voice does not say the name of a letter');
     await blue.look('read-tapped');
     await reload(blue, 'round 4');
     await orange.look('choose-corner');

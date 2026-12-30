@@ -36,7 +36,7 @@ Version 1 is built and online at https://hebrew-for-two.galando.workers.dev/: a 
 4. **Everything is spoken in Hebrew.** The younger child cannot read. The only thing that must be read is the word in the reading round.
 5. **A mistake sends the children back to talking.** No red cross, no lost points, no limit on attempts, no clock.
 6. **The full sentence plays only on the tablet of the child who spoke.** Two tablets in one room would echo.
-7. **The children copy what they hear.** Words and full sentences come from the parents' recordings, never from a computer voice.
+7. **The children copy what they hear.** Words and full sentences come from the parents' recordings. The owner decided that until a line is recorded, the Hebrew voice of the tablet reads it. A recording always replaces it.
 8. **This repository is public.** No names, ages, photos or voices of the children, and nothing about the family. In the code the players are `blue` and `orange`.
 
 ## How to work here

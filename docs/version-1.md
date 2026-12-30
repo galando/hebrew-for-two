@@ -70,7 +70,7 @@ A missing word never stops the game, and using the button costs nothing.
 
 - A key in `RECORDED` plays `audio/<key>.mp3`. Load the files of a station when it opens.
 - An instruction without a recording is read by the Hebrew voice of the tablet, if it has one (`speechSynthesis`, `he-IL`). Check this on a real tablet.
-- A word or a full sentence without a recording is only shown, never read by the device. The children copy what they hear, so parts 1 and 2 of [recordings.md](recordings.md) must be recorded before they play.
+- A word or a full sentence without a recording is read by the same voice, until the parents record it. The children copy what they hear, so the recordings are still worth making. The sound of a single letter stays silent without a recording, because the voice would say the name of the letter.
 - The full sentence plays only on the tablet of the child who spoke. Two tablets in one room would echo.
 - An instruction plays once, when its round opens. The first time in a game that a child is the speaker, `wait-blue` or `wait-orange` follows it on that tablet.
 - After the goal, the tablet of the listener says `goal`, then `judge-blue` or `judge-orange`, then `give-blue` or `give-orange`. After a press on the key, the tablet of the speaker says `take-blue` or `take-orange`, then `balls`. The colour in a key is the tablet that says it. The end screen says `end`.

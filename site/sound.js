@@ -1,12 +1,12 @@
 // Everything that is heard. A line is a key from lines.js.
 //
-// A recorded line plays its file. An instruction without a recording is read by the
-// Hebrew voice of the tablet. A word, a sound of a letter or a full sentence without
-// a recording stays silent, because the children copy what they hear.
+// A recorded line plays its file. Until the parents record a line, the Hebrew voice of the
+// tablet reads it. Only the sound of a single letter stays silent without a recording,
+// because the voice would say the name of the letter.
 
 import { LINES, RECORDED } from './lines.js';
 
-const toCopy = (key) => /^(word|sound|model)-/.test(key);
+const onlyRecorded = (key) => key.startsWith('sound-') && LINES[key].length === 1;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 let context = null;      // Web Audio, for the recordings and the cheer
@@ -35,9 +35,9 @@ export function loadRecordings() {
   }
 }
 
-export const isRecorded = (key) => files.has(key);
-
 const hebrewVoice = () => window.speechSynthesis?.getVoices().find((voice) => /^(he|iw)([-_]|$)/i.test(voice.lang));
+// Whether a line is heard on this tablet, and not only shown.
+export const isHeard = (key) => files.has(key) || (Boolean(hebrewVoice()) && !onlyRecorded(key));
 hebrewVoice(); // the first question makes the browser load its list
 
 export function hush() {
@@ -65,7 +65,7 @@ async function one(key, mine) {
   const recording = await files.get(key);
   if (mine !== turn) return;
   if (recording) return play(recording);
-  if (!toCopy(key)) return speak(LINES[key]);
+  if (!onlyRecorded(key)) return speak(LINES[key]);
 }
 
 function play(recording) {

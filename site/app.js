@@ -14,7 +14,7 @@ import { STATIONS, PASSWORDS, LABELS, PICTURE_NAMES } from './content.js';
 import { LINES } from './lines.js';
 import { today, givers, passwordFor } from './passwords.js';
 import { state, save, countWord, dueWords, knewWord } from './state.js';
-import { say, hush, loadRecordings, isRecorded } from './sound.js';
+import { say, hush, loadRecordings, isHeard } from './sound.js';
 import { el, icon, pic, button, balls, later, show } from './screen.js';
 import { SIGNS } from './icons.js';
 import { KINDS, rest, isResting } from './rounds.js';
@@ -258,7 +258,7 @@ const STEPS = {
   // The speaker hears the full sentence, and the next round opens.
   won(round) {
     const text = round.model && LINES[round.model];
-    const pause = text && !isRecorded(round.model) ? 90 * text.length : 1200;
+    const pause = text && !isHeard(round.model) ? 90 * text.length : 1200;
     return {
       stage: goalPicture(text && el('p', { class: 'model' }, text)), look: text ? 'told' : '',
       controls: [onwards()],
