@@ -73,6 +73,7 @@ function setupScreen() {
 
 function stationsScreen() {
   hush();
+  loadRecordings(); // already here, so that the first instruction does not wait
   show('stations ' + state.player, el('header', { class: 'bar' }, who(), button('light', 'swap', LABELS.changeColour, changeColour)), el('div', { class: 'levels' }, LABELS.levels.map((name, i) =>
     el('button', { class: 'button light', type: 'button', 'aria-pressed': String(state.level === i + 1), onclick: () => { state.level = i + 1; save(); render(); } }, Array.from({ length: i + 1 }, () => icon('star')), el('span', {}, name)))),
   el('div', { class: 'cards' }, STATIONS.filter((s) => s.level === state.level).map((s) =>
