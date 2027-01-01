@@ -47,5 +47,6 @@ fs.rmSync(work, { recursive: true });
 const ready = Object.keys(LINES).filter((key) => fs.existsSync(audio + key + '.mp3'));
 const lines = fileURLToPath(new URL('../site/lines.js', import.meta.url));
 fs.writeFileSync(lines, fs.readFileSync(lines, 'utf8').replace(/RECORDED = \[[^\]]*\]/, `RECORDED = [${ready.map((key) => `\n  '${key}'`).join()}${ready.length ? '\n' : ''}]`));
+run('node', fileURLToPath(new URL('offline.mjs', import.meta.url)));
 console.log(`${count} lines added. ${ready.length} of ${Object.keys(LINES).length} are recorded.`);
 if (problems.length) { console.log(problems.join('\n')); process.exit(1); }

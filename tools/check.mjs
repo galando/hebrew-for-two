@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import { STATIONS, PASSWORDS, PICTURE_NAMES, ALPHABET } from '../site/content.js';
 import { LINES, RECORDED } from '../site/lines.js';
 import { PICTURES, pictureSvg } from '../site/pictures.js';
-import { givers, passwordFor } from '../site/passwords.js';
+import { offlineIsReady } from './offline.mjs';
+import { givers, passwordsFor } from '../site/passwords.js';
 
 const root = new URL('..', import.meta.url);
 const problems = [];
@@ -14,7 +15,7 @@ const picture = (name, where) => {
   need(PICTURE_NAMES[name], `${where}: ${name} has no name in PICTURE_NAMES`);
 };
 // lines that the app itself uses, in every station
-const used = new Set(['same', 'different', 'goal', 'balls', 'end', 'judge-blue', 'judge-orange', 'give-blue', 'give-orange', 'wait-blue', 'wait-orange', 'take-blue', 'take-orange', 'wrong-blue', 'wrong-orange', 'recall-blue', 'recall-orange', 'recall-check']);
+const used = new Set(['same', 'different', 'goal', 'lost', 'end', 'judge-blue', 'judge-orange', 'give-blue', 'give-orange', 'wait-blue', 'wait-orange', 'take-blue', 'take-orange', 'wrong-blue', 'wrong-orange', 'recall-blue', 'recall-orange', 'recall-check']);
 const line = (key, where) => { used.add(key); need(LINES[key], `${where}: no line is called ${key}`); };
 
 for (const name of PASSWORDS) picture(name, 'PASSWORDS');
@@ -60,12 +61,16 @@ for (const station of STATIONS) {
   }
   need(station.rounds.reduce((sum, round) => sum + round.balls, 0) === (station.id === 'practice' ? 4 : 8), `${station.id}: a station gives eight balls, and the practice four`);
 
-  // two tablets must agree, and one game must not repeat a password
+  // every number of balls has its own password, and two rounds that follow each other share none
   for (let d = 0; d < 400; d++) {
     const day = new Date(Date.UTC(2027, 0, 1 + d)).toISOString().slice(0, 10);
-    const words = station.rounds.flatMap((round) => givers(round).map((from) => passwordFor(day, station, round.id, from)));
-    need(words.every((w) => PASSWORDS.includes(w)), `${station.id}: a password is missing on ${day}`);
-    if (words.length <= PASSWORDS.length) need(new Set(words).size === words.length, `${station.id}: a password comes twice on ${day}`);
+    const words = station.rounds.map((round) => givers(round).flatMap((from) => passwordsFor(day, station, round.id, from)));
+    need(words.flat().every((w) => PASSWORDS.includes(w)), `${station.id}: a password is missing on ${day}`);
+    words.forEach((own, i) => {
+      need(own.length === station.rounds[i].balls * givers(station.rounds[i]).length, `${station.id}: round ${i + 1} needs a password for every number of balls`);
+      const near = [...own, ...(words[i + 1] || [])];
+      need(new Set(near).size === near.length, `${station.id}: a password comes twice near round ${i + 1} on ${day}`);
+    });
   }
 }
 
@@ -82,6 +87,8 @@ spoken.forEach((text, i) => need(!listed[i] || listed[i] === text, `line ${i + 1
 const files = fs.existsSync(new URL('site/audio', root)) ? fs.readdirSync(new URL('site/audio', root)).filter((f) => f.endsWith('.mp3')).map((f) => f.slice(0, -4)) : [];
 for (const key of RECORDED) need(files.includes(key), `${key} is in RECORDED but has no file`);
 for (const key of files) need(RECORDED.includes(key), `${key}.mp3 is not in RECORDED`);
+
+need(offlineIsReady(), 'site/sw.js is old. Run node tools/offline.mjs, or the tablets stay on the old game');
 
 if (problems.length) { console.log(problems.join('\n')); process.exit(1); }
 console.log(`All good: ${PICTURES.length} pictures, ${spoken.length} lines, ${RECORDED.length} recorded, ${STATIONS.length} stations.`);

@@ -84,15 +84,15 @@ export const LINES = {
   'goal': 'גול!',
   'judge-orange': 'הוא דיבר בעברית?',                                                                // orange hears
   'judge-blue': 'היא דיברה בעברית?',                                                                 // blue hears
-  'give-orange': 'תגידי לו את הסיסמה, וכמה כדורים קיבלתם.',                                          // orange hears
-  'give-blue': 'תגיד לה את הסיסמה, וכמה כדורים קיבלתם.',                                             // blue hears
-  'wait-orange': 'כשהוא יצליח, הוא יגיד לך סיסמה. אז תלחצי על המפתח.',                               // orange hears
-  'wait-blue': 'כשהיא תצליח, היא תגיד לך סיסמה. אז תלחץ על המפתח.',                                  // blue hears
-  'take-orange': 'מה הסיסמה שהוא אמר?',                                                              // orange hears
-  'take-blue': 'מה הסיסמה שהיא אמרה?',                                                               // blue hears
-  'balls': 'כמה כדורים?',
-  'wrong-orange': 'זו לא הסיסמה. תבקשי ממנו להגיד שוב.',                                             // orange hears
-  'wrong-blue': 'זו לא הסיסמה. תבקש ממנה להגיד שוב.',                                                // blue hears
+  'give-orange': 'תגידי לו מה הציור הסודי.',                                          // orange hears
+  'give-blue': 'תגיד לה מה הציור הסודי.',                                             // blue hears
+  'wait-orange': 'כשהוא יצליח, הוא יגיד לך ציור סודי. אז תלחצי על המפתח.',                               // orange hears
+  'wait-blue': 'כשהיא תצליח, היא תגיד לך ציור סודי. אז תלחץ על המפתח.',                                  // blue hears
+  'take-orange': 'איזה ציור סודי הוא אמר?',                                                              // orange hears
+  'take-blue': 'איזה ציור סודי היא אמרה?',                                                               // blue hears
+  'lost': 'תבדקו ששניכם באותה תחנה ובאותו סימן. אם כן, תקראו להורה.',
+  'wrong-orange': 'זה לא הציור הסודי. תבקשי ממנו להגיד שוב.',                                             // orange hears
+  'wrong-blue': 'זה לא הציור הסודי. תבקש ממנה להגיד שוב.',                                                // blue hears
   'end': 'ניצחתם ביחד! אלה המילים של היום.',
 
   // ---------- 5. at home: words and full sentences ----------

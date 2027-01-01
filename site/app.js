@@ -6,13 +6,13 @@
 //   round    the number of the round, and after the last one the end screen
 //   step     where this tablet stands inside the round, a key of STEPS
 //   balls    the balls of each round, so that a round that is played again counts once
-//   mine     the number that this child gives together with the password
+//   mine     the number of balls that the password of this child stands for
 //   last     the password of the round before, for the corner
 //   recall   the words from earlier games that this child still says in this game
 
 import { STATIONS, PASSWORDS, LABELS, PICTURE_NAMES } from './content.js';
 import { LINES } from './lines.js';
-import { today, givers, passwordFor } from './passwords.js';
+import { today, givers, passwordsFor } from './passwords.js';
 import { state, save, countWord, dueWords, knewWord } from './state.js';
 import { say, hush, loadRecordings, isHeard } from './sound.js';
 import { el, icon, pic, button, balls, later, show } from './screen.js';
@@ -50,8 +50,7 @@ function nextRound() {
   enterRound(state.game.round + 1, givers(currentRound()).includes(state.player) ? myPassword() : null);
 }
 const myPassword = () => ({
-  picture: passwordFor(state.game.day, station(), currentRound().id, state.player),
-  balls: state.game.mine
+  picture: passwordsFor(state.game.day, station(), currentRound().id, state.player)[state.game.mine - 1]
 });
 
 // ---------- setup, stations, end ----------
@@ -150,7 +149,7 @@ function bar(repeat) {
 }
 
 // The last password, small, for a child who missed it.
-const corner = (password) => password && el('div', { class: 'corner', role: 'img', 'aria-label': PICTURE_NAMES[password.picture] }, pic(password.picture), balls(password.balls));
+const corner = (password) => password && el('div', { class: 'corner', role: 'img', 'aria-label': PICTURE_NAMES[password.picture] }, pic(password.picture));
 
 function roundScreen() {
   const round = currentRound();
@@ -161,7 +160,7 @@ function roundScreen() {
   // The password of this tablet stays in the corner until the other child surely has it:
   // during the next round, and in the differences round while the other password is asked for.
   const inCorner = step === STEPS.play || step === STEPS.recall ? state.game.last
-    : round.kind === 'compare' && (step === STEPS.take || step === STEPS.count) ? myPassword() : null;
+    : round.kind === 'compare' && step === STEPS.take ? myPassword() : null;
   show(`round ${state.player} ${view.look || ''} ${inCorner && !view.controls ? 'has-corner' : ''}`,
     bar(prompt),
     view.stage,
@@ -225,34 +224,37 @@ const STEPS = {
   give(round, me) {
     const password = myPassword();
     return {
-      stage: el('div', { class: 'stage' }, el('div', { class: 'password' }, pic('tell-' + me), pic(password.picture), balls(password.balls))),
+      stage: el('div', { class: 'stage' }, el('div', { class: 'password' }, pic('tell-' + me), pic(password.picture))),
       controls: [round.kind === 'compare' ? button('now', 'key', LABELS.key, () => go({ step: 'take' })) : onwards()],
       lines: ['give-' + me]
     };
   },
 
-  // The speaker taps the password that the other child said.
+  // The speaker taps the password that the other child said. The picture tells the tablet how many
+  // balls there are. After the differences the smaller number counts.
   take(round, me) {
-    const right = passwordFor(state.game.day, station(), round.id, me === 'blue' ? 'orange' : 'blue');
+    const right = passwordsFor(state.game.day, station(), round.id, me === 'blue' ? 'orange' : 'blue');
     let done = false;
+    let tries = 0;
+    // Two tablets in different stations, or with games of two days, never agree.
+    const note = el('p', { class: 'note', hidden: true }, LABELS.lost);
     const pics = PASSWORDS.map((name, i) => pic(name, () => {
       if (done || isResting(stage)) return;
-      if (name !== right) { say(['wrong-' + me]); return rest(stage); }
+      const count = right.indexOf(name) + 1;
+      if (!count) {
+        note.hidden = ++tries < 3;
+        say([tries < 3 ? 'wrong-' + me : 'lost']);
+        return rest(stage);
+      }
       done = true;
       pics[i].classList.add('chosen');
-      later(500, () => round.balls > 1 ? go({ step: 'count' }) : go({ step: 'won', balls: withBalls(1) }));
+      later(500, () => go({ step: 'won', balls: withBalls(round.kind === 'compare' ? Math.min(count, state.game.mine) : count) }));
     }));
     const stage = el('div', { class: 'stage' }, el('div', { class: 'pics six' }, pics));
     return {
       stage, lines: ['take-' + me],
-      controls: [button('light', 'back', LABELS.back, () => go({ step: round.kind === 'compare' ? 'give' : 'play' }))]
+      controls: [button('light', 'back', LABELS.back, () => go({ step: round.kind === 'compare' ? 'give' : 'play' })), note]
     };
-  },
-
-  // The speaker taps the number of balls. After the differences the smaller number counts.
-  count(round) {
-    const count = (n) => el('button', { class: 'count', type: 'button', 'aria-label': String(n), onclick: () => go({ step: 'won', balls: withBalls(round.kind === 'compare' ? Math.min(n, state.game.mine) : n) }) }, balls(n));
-    return { stage: el('div', { class: 'stage' }, el('div', { class: 'counts' }, count(1), count(2))), lines: ['balls'] };
   },
 
   // The speaker hears the full sentence, and the next round opens.
@@ -317,3 +319,14 @@ addEventListener('contextmenu', (event) => { if (event.target.tagName !== 'INPUT
 
 if (state.game) loadRecordings();
 render();
+
+// The tablet keeps the whole game, see sw.js. Not on localhost, where the files change all the time.
+// A new version shows at once if nobody plays, and otherwise at the next opening.
+if ('serviceWorker' in navigator && location.hostname !== 'localhost') {
+  const isUpdate = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (isUpdate && state.player && !state.game) location.reload();
+  }, { once: true });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+  navigator.storage?.persist?.().catch(() => {});
+}
