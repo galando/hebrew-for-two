@@ -10,7 +10,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { STATIONS, PASSWORDS } from '../site/content.js';
-import { LINES } from '../site/lines.js';
+import { LINES, RECORDED } from '../site/lines.js';
 import { passwordsFor } from '../site/passwords.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -30,6 +30,7 @@ const plan = (name, play) => { if (name.includes(only)) games.push({ name, play,
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg' };
 let hidden = false;     // the server does not answer a tablet that keeps the game
 let newVersion = false; // that tablet finds a new version
+const withRecordings = (keys) => fs.readFileSync(path.join(site, 'lines.js'), 'utf8').replace(/RECORDED = \[.*?\]/s, `RECORDED = ${JSON.stringify(keys)}`);
 const server = http.createServer((request, response) => {
   const keeps = request.headers.host.startsWith('127.');
   if (keeps && hidden) return request.destroy();
@@ -38,6 +39,8 @@ const server = http.createServer((request, response) => {
   if (!file.startsWith(site) || !fs.existsSync(file)) return response.writeHead(404).end();
   response.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'text/plain' });
   if (keeps && newVersion && name === '/sw.js') return response.end(fs.readFileSync(file, 'utf8').replace(/VERSION = '.*'/, "VERSION = 'next'"));
+  // the games listen to the voice of the tablet, so they play as if nothing was recorded
+  if (!keeps && name === '/lines.js') return response.end(withRecordings([]));
   response.end(fs.readFileSync(file));
 }).listen(0);
 const home = `http://localhost:${server.address().port}/`;
@@ -500,7 +503,7 @@ plan('With recordings', async () => {
       const start = AudioBufferSourceNode.prototype.start;
       AudioBufferSourceNode.prototype.start = function (...when) { window.played.push(this.buffer.duration); return start.apply(this, when); };
     } });
-    await tablet.context.route('**/lines.js', (route) => route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(site, 'lines.js'), 'utf8').replace(/RECORDED = \[.*?\]/s, `RECORDED = ${JSON.stringify(KEYS)}`) }));
+    await tablet.context.route('**/lines.js', (route) => route.fulfill({ contentType: 'text/javascript', body: withRecordings(KEYS) }));
     await tablet.context.route('**/audio/*.mp3', (route) => route.fulfill({ contentType: 'audio/mpeg', body: wav(0.1 + 0.01 * KEYS.indexOf(path.basename(route.request().url(), '.mp3'))) }));
     await tablet.page.reload();
     await tablet.tap(`.card.${colour}`);
@@ -613,6 +616,11 @@ plan('No internet', async () => {
   const context = await browser.newContext({ viewport: WIDE, hasTouch: true });
   const page = await context.newPage();
   page.on('pageerror', (e) => wrong(e.message));
+  await page.addInitScript(() => {
+    window.played = [];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...when) { if (this.buffer.duration !== 1) window.played.push(this.buffer.duration); return start.apply(this, when); };
+  });
   await page.goto(address);
   await page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 });
   await page.waitForTimeout(600); // a new screen does not listen at once
@@ -627,6 +635,8 @@ plan('No internet', async () => {
     await page.locator('.round .stage .pic').first().waitFor();
     need(await page.evaluate(() => document.fonts.check('700 20px Rubik')), 'the letters are there without the internet');
     need(true, 'a station opens without the internet');
+    const heard = await page.waitForFunction(() => window.played.length > 0, null, { timeout: 5000 }).catch(() => null);
+    need(RECORDED.length === 0 || heard, 'the recordings of the parents play without the internet');
   } finally { hidden = false; }
   await context.setOffline(false);
   await page.evaluate(() => { localStorage.setItem('hft.game', 'null'); });
