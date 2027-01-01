@@ -11,6 +11,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { STATIONS, PASSWORDS } from '../site/content.js';
 import { LINES } from '../site/lines.js';
+import { passwordsFor } from '../site/passwords.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const site = fileURLToPath(new URL('../site', import.meta.url));
@@ -27,11 +28,17 @@ const games = [];
 const plan = (name, play) => { if (name.includes(only)) games.push({ name, play, lines: [] }); };
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg' };
+let hidden = false;     // the server does not answer a tablet that keeps the game
+let newVersion = false; // that tablet finds a new version
 const server = http.createServer((request, response) => {
+  const keeps = request.headers.host.startsWith('127.');
+  if (keeps && hidden) return request.destroy();
   const name = decodeURIComponent(new URL(request.url, 'http://x').pathname);
   const file = path.join(site, name === '/' ? 'index.html' : name);
   if (!file.startsWith(site) || !fs.existsSync(file)) return response.writeHead(404).end();
-  response.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'text/plain' }).end(fs.readFileSync(file));
+  response.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'text/plain' });
+  if (keeps && newVersion && name === '/sw.js') return response.end(fs.readFileSync(file, 'utf8').replace(/VERSION = '.*'/, "VERSION = 'next'"));
+  response.end(fs.readFileSync(file));
 }).listen(0);
 const home = `http://localhost:${server.address().port}/`;
 const browser = await chromium.launch();
@@ -140,7 +147,7 @@ const close = (...tablets) => Promise.all(tablets.map((t) => t.context.close()))
 async function give(tablet, round, hebrew = true, twoWay = false) {
   if (round.balls > 1) await tablet.tap(hebrew ? '.controls .dark' : '.controls .light');
   await tablet.see('.password');
-  const said = { picture: await tablet.page.locator('.password .pic >> nth=1').getAttribute('data-name'), balls: await tablet.count('.password .got') };
+  const said = { picture: await tablet.page.locator('.password .pic >> nth=1').getAttribute('data-name') };
   if (!twoWay) await tablet.tap('.controls .now');
   return said;
 }
@@ -148,7 +155,6 @@ async function give(tablet, round, hebrew = true, twoWay = false) {
 async function take(tablet, round, said, twoWay = false) {
   await tablet.tap(twoWay ? '.controls .now' : '.controls .dark');
   await tablet.picture(said.picture);
-  if (round.balls > 1) await tablet.tap(`.count >> nth=${said.balls - 1}`);
   await tablet.see('.goal');
 }
 const place = (tablet, id, same) => tablet.tap(`.place[data-name="${id}"]`).then(() => tablet.tap(`.choices .button >> nth=${same ? 0 : 1}`));
@@ -228,6 +234,7 @@ const WIDE = { width: 1280, height: 800 };
 const TALL = { width: 800, height: 1280 };
 const SMALL = { width: 960, height: 600 }; // many simple tablets
 const SMALL_TALL = { width: 600, height: 960 };
+const PHONE = { width: 412, height: 820 };
 const all = { blue: true, orange: true };
 
 game('A perfect game', WIDE, all, 8, { look: true });
@@ -303,23 +310,21 @@ const help = async (tablet, title) => {
   await tablet.tap('.help');
   need(await tablet.count('.mark:visible') === 0, 'a second press hides the marks');
 };
+const notAPassword = (tablet, round) => {
+  const right = passwordsFor(TODAY, football, round.id, tablet.colour === 'blue' ? 'orange' : 'blue');
+  return PASSWORDS.find((name) => !right.includes(name));
+};
 const wrongPassword = async (tablet, round, said, twoWay) => {
   await tablet.tap(twoWay ? '.controls .now' : '.controls .dark');
   await tablet.said('take-' + tablet.colour);
   await reload(tablet, 'the passwords');
-  await tablet.picture(PASSWORDS.find((name) => name !== said.picture));
+  await tablet.picture(notAPassword(tablet, round));
   await tablet.said('wrong-' + tablet.colour);
   await tablet.look('password-rest');
   await tablet.page.locator(`.stage .pic[data-name="${said.picture}"]`).tap({ force: true });
   need((await tablet.game()).step === 'take', 'a tap during the rest does nothing');
   await tablet.rested();
   await tablet.picture(said.picture);
-  if (round.balls > 1) {
-    await tablet.said('balls');
-    await tablet.look('count');
-    await reload(tablet, 'the number of balls');
-    await tablet.tap(`.count >> nth=${said.balls - 1}`);
-  }
   await tablet.see('.goal');
 };
 
@@ -519,7 +524,7 @@ plan('With recordings', async () => {
   await answers.story(orange);
   await hears(orange, 'goal', 'judge-orange');
   await take(blue, story, await give(orange, story));
-  await hears(blue, 'take-blue', 'balls', 'model-story');
+  await hears(blue, 'take-blue', 'model-story');
   await signs(blue, orange, 1);
   await hears(blue, 'listen-feed');
   need(!(await played(orange)).includes('model-story'), 'the full sentence plays only on the tablet of the child who spoke');
@@ -579,6 +584,60 @@ plan('The levels', async () => {
   await blue.see('.stations');
   need(await blue.count('.card[data-station="home-2"]') === 1, 'the tablet remembers the level');
   await close(blue);
+});
+
+// ---------- two tablets that do not agree, and no internet ----------
+
+for (const size of [WIDE, SMALL_TALL, PHONE]) plan(`A password that never fits, ${size.width} by ${size.height}`, async () => {
+  const blue = await Tablet.open('blue', size, { saved: { player: 'blue', name: '', words: {}, game: { day: TODAY, station: 'football', round: 0, step: 'play', mine: 0, balls: [], last: null } } });
+  await blue.look('key');
+  await blue.tap('.controls .dark');
+  for (const line of ['wrong-blue', 'wrong-blue', 'lost']) {
+    need(await blue.count('.note:visible') === 0, 'the parent is not asked yet');
+    await blue.picture(notAPassword(blue, story));
+    await blue.said(line);
+    if (line !== 'lost') await blue.rested();
+  }
+  need(await blue.count('.note:visible') === 1, 'after three wrong pictures a parent sees what to do');
+  await blue.look('lost');
+  await close(blue);
+  // two buttons and the password in the corner, side by side
+  const orange = await Tablet.open('orange', size, { saved: { player: 'orange', name: '', words: {}, game: { day: TODAY, station: 'football', round: 1, step: 'play', mine: 0, balls: [2], last: { picture: 'cup' } } } });
+  await orange.look('key-corner');
+  await close(orange);
+});
+
+plan('No internet', async () => {
+  // a page on localhost does not keep the game, one on 127.0.0.1 does
+  const address = home.replace('localhost', '127.0.0.1');
+  const context = await browser.newContext({ viewport: WIDE, hasTouch: true });
+  const page = await context.newPage();
+  page.on('pageerror', (e) => wrong(e.message));
+  await page.goto(address);
+  await page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 });
+  await page.waitForTimeout(600); // a new screen does not listen at once
+  await page.locator('.card.blue').tap();
+  await page.locator('.stations').waitFor();
+  await context.setOffline(true);
+  hidden = true;
+  try {
+    await page.reload();
+    await page.waitForTimeout(600);
+    await page.locator('.card[data-station="home"]').tap();
+    await page.locator('.round .stage .pic').first().waitFor();
+    need(await page.evaluate(() => document.fonts.check('700 20px Rubik')), 'the letters are there without the internet');
+    need(true, 'a station opens without the internet');
+  } finally { hidden = false; }
+  await context.setOffline(false);
+  await page.evaluate(() => { localStorage.setItem('hft.game', 'null'); });
+  await page.reload();
+  await page.locator('.stations').waitFor();
+  await page.evaluate(() => { window.old = true; });
+  newVersion = true;
+  await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
+  await page.waitForFunction(() => !window.old, null, { timeout: 15000 });
+  need((await page.evaluate(() => caches.keys())).join() === 'game-next', 'a new version takes the place of the old one');
+  await context.close();
 });
 
 // ---------- the menu for a parent, and children who tap twice ----------

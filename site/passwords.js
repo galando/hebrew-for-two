@@ -31,12 +31,16 @@ function shuffled(list, text) {
 // Which tablet shows a password at the end of a round. In the differences round both do.
 export const givers = (round) => round.kind === 'compare' ? ['blue', 'orange'] : [round.listener];
 
-// The password that tablet `from` ('blue' or 'orange') shows at the end of a round.
-// The football station has six places for a password, so no picture comes twice in one game.
-export function passwordFor(day, station, roundId, from) {
-  const places = station.rounds.flatMap((round) => givers(round).map((colour) => round.id + ' ' + colour));
-  const place = places.indexOf(roundId + ' ' + from);
-  if (place < 0) throw new Error('The ' + from + ' tablet shows no password in round ' + roundId);
+// The passwords of tablet `from` ('blue' or 'orange') at the end of a round: the first one is
+// worth one ball, the second one two. So a single picture also carries the number of balls.
+// They are taken from the shuffled pictures one after the other, so no picture comes twice in
+// one round or in two rounds that follow each other.
+export function passwordsFor(day, station, roundId, from) {
   const order = shuffled(PASSWORDS, day + ' ' + station.id);
-  return order[place % order.length];
+  let at = 0;
+  for (const round of station.rounds) for (const colour of givers(round)) {
+    if (round.id === roundId && colour === from) return Array.from({ length: round.balls }, (_, i) => order[(at + i) % order.length]);
+    at += round.balls;
+  }
+  throw new Error('The ' + from + ' tablet shows no password in round ' + roundId);
 }

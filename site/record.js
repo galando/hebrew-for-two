@@ -8,7 +8,7 @@ import { el } from './screen.js';
 // Each part begins at a line and ends before the next one, as in docs/recordings.md.
 const STARTS = [
   ['word-keeper', 'חלק 1: מילים לכדורגל'], ['model-story', 'חלק 2: משפטים לכדורגל'], ['tell-story', 'חלק 3: הוראות'],
-  ['goal', 'חלק 4: הסיסמה והסוף'], ['word-girl', 'חלק 5: בבית'], ['word-holding', 'חלק 6: בפארק'],
+  ['goal', 'חלק 4: הציור הסודי והסוף'], ['word-girl', 'חלק 5: בבית'], ['word-holding', 'חלק 6: בפארק'],
   ['word-entered', 'חלק 7: שלב 2'], ['compare-picture', 'חלק 8: עוד הוראות']
 ];
 const KEYS = Object.keys(LINES);
@@ -62,12 +62,23 @@ async function start() {
       draw();
     };
     mine.start();
-  } catch {
+  } catch (error) {
     recorder = null;
-    problem = 'אין גישה למיקרופון. אשרו אותה בהגדרות הדפדפן ונסו שוב.';
+    problem = await why(error);
   }
   starting = false;
   draw();
+}
+// A page cannot open the question of the browser again after a no, so it says what to press.
+async function why(error) {
+  const code = ` (${error.name})`;
+  if (!navigator.mediaDevices || !window.MediaRecorder) return 'הדפדפן הזה לא יודע להקליט. פתחו את הדף ב Chrome או ב Safari.' + code;
+  if (error.name === 'NotFoundError') return 'לא נמצא מיקרופון במכשיר הזה.' + code;
+  if (error.name !== 'NotAllowedError') return 'המיקרופון לא נפתח. סגרו אפליקציות אחרות שמשתמשות בו, למשל שיחה, ונסו שוב.' + code;
+  const site = await navigator.permissions?.query({ name: 'microphone' }).catch(() => null);
+  if (site?.state === 'granted') return 'האתר מאושר, אבל לדפדפן עצמו אין גישה למיקרופון. בהגדרות הטלפון: אפליקציות, Chrome, הרשאות, מיקרופון, לאשר. אחר כך נסו שוב.' + code;
+  if (site?.state === 'prompt') return 'המיקרופון עוד לא אושר. לחצו שוב על ״להקליט״ ואשרו. אם לא מופיעה שאלה: בהגדרות הטלפון, אפליקציות, Chrome, הרשאות, מיקרופון, לאשר.' + code;
+  return 'המיקרופון חסום באתר הזה. לחצו על הסמל שמשמאל לכתובת למעלה, אחר כך על ״הרשאות״, ואשרו את המיקרופון. אחר כך טענו את הדף מחדש.' + code;
 }
 const stop = () => { if (recorder?.state === 'recording') recorder.stop(); };
 function listen() {

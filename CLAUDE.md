@@ -19,6 +19,7 @@ Version 1 is built and online at https://hebrew-for-two.galando.workers.dev/: a 
 | `site/lines.js` | every line that is said aloud |
 | `site/pictures.js` | all the drawings, as code |
 | `site/passwords.js` | how the two tablets stay together without a server |
+| `site/sw.js`, `tools/offline.mjs` | the game without the internet, and the tool that writes its list of files and its version |
 | `tools/check.mjs` | checks the content |
 | `tools/play.mjs` | plays whole games on two tablets with real taps, also with mistakes and reloads |
 | `design/` | the demo that the parents approved, and all the drawings on one sheet |
@@ -43,6 +44,7 @@ Version 1 is built and online at https://hebrew-for-two.galando.workers.dev/: a 
 
 - Plain HTML, CSS and JavaScript modules in `site/`. No framework, no build step, nothing to install.
 - See it: `python3 -m http.server 8000 -d site`. Check the content: `node tools/check.mjs`. Play it: `node tools/play.mjs <folder for screenshots>`, about a minute, needs Playwright.
+- After every change in `site/` run `node tools/offline.mjs`. Without it the tablets stay on the old version.
 - Test with two browser windows, one for each colour, with real taps, in both sizes and with wrong answers too. Look at the screenshots yourself before you say that it works.
 - The pictures of one round differ in a single detail. After any change to a drawing, look at it at full size.
 - Hebrew text uses ״ for quotation marks and only the short hyphen. Read every nikud mark again before you commit it.

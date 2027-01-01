@@ -15,20 +15,28 @@ Both tablets open the same page and hold the same content. Each one checks only 
 At the end of a round:
 
 1. The listener gets it right. The listener's tablet shows the goal picture and asks if the other child spoke Hebrew. Yes gives two balls, not yet gives one.
-2. It then shows a password, one of six pictures, and the number of balls, beside a drawing of one child who tells and one who listens.
-3. The child says both aloud: ״שמש, שני כדורים״.
-4. The speaker presses the key on the other tablet, taps the sun among the six pictures, and then taps one ball or two.
+2. It then shows a password, one of six pictures, beside a drawing of one child who tells and one who listens.
+3. The child says it aloud: ״שמש״.
+4. The speaker presses the key on the other tablet and taps the sun among the six pictures. Every round has one password for one ball and another one for two, so the picture also tells the number of balls.
 5. The speaker's tablet plays the full sentence and opens the next round. The listener's tablet has its own button for the next round.
 
 So the speaker cannot move on before the listener has understood, and both tablets show the same score. `site/passwords.js` already works out the passwords from the day and the station, and `tools/check.mjs` tests it.
 
-- After a wrong password the six pictures rest for five seconds, and the tablet says `wrong-blue` or `wrong-orange`. Trying all six is then slower than asking.
+- After a wrong password the six pictures rest for five seconds, and the tablet says `wrong-blue` or `wrong-orange`. Trying all six is then slower than asking. After three wrong passwords it says `lost`: the children check that both are in the same station and at the same sign, and a parent reads on the screen how to start again. This helps when one tablet still holds a game of another day.
 - In the differences round both children speak and both listen. Each tablet shows its own password and asks for the other one. The round is worth the smaller of the two numbers.
-- Rounds 4 and 5 are worth one ball each. They have no question about Hebrew and no question about the number of balls.
+- Rounds 4 and 5 are worth one ball each. They have no question about Hebrew.
 - The last password stays small in the corner of the listener's tablet during the next round, in case the other child missed it.
 - The two children can also be in two countries, during a video call. Nothing changes.
 
 A real connection can be added later without changing the game. Do not add one now.
+
+On the screen and in the spoken lines the password is called ״הציור הסודי״.
+
+## Without the internet
+
+After the game was opened once with the internet, the tablet keeps all of it, also the recordings (`site/sw.js`). A new version is loaded in the background and shows at the next opening, or at once if nobody plays. The Hebrew voice must be installed on the tablet itself. The page for the recordings always needs the internet.
+
+`node tools/offline.mjs` must run after every change in `site/`. It writes the list of the files and the version. Without it the tablets stay on the old game, and `tools/check.mjs` says so.
 
 ## Screens
 
@@ -73,7 +81,7 @@ A missing word never stops the game, and using the button costs nothing.
 - A word or a full sentence without a recording is read by the same voice, until the parents record it. The children copy what they hear, so the recordings are still worth making. The sound of a single letter stays silent without a recording, because the voice would say the name of the letter.
 - The full sentence plays only on the tablet of the child who spoke. Two tablets in one room would echo.
 - An instruction plays once, when its round opens. The first time in a game that a child is the speaker, `wait-blue` or `wait-orange` follows it on that tablet.
-- After the goal, the tablet of the listener says `goal`, then `judge-blue` or `judge-orange`, then `give-blue` or `give-orange`. After a press on the key, the tablet of the speaker says `take-blue` or `take-orange`, then `balls`. The colour in a key is the tablet that says it. The end screen says `end`.
+- After the goal, the tablet of the listener says `goal`, then `judge-blue` or `judge-orange`, then `give-blue` or `give-orange`. After a press on the key, the tablet of the speaker says `take-blue` or `take-orange`, and after three wrong pictures `lost`. The colour in a key is the tablet that says it. The end screen says `end`.
 - The goal is a short cheer made with Web Audio, and the line `goal`.
 - Browsers allow sound only after a tap. The tap on a station is that tap.
 

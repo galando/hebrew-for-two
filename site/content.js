@@ -384,13 +384,14 @@ export const STATIONS = [
 export const LABELS = {
   blue: 'כחול', orange: 'כתום',
   whoPlays: 'מי משחק בטאבלט הזה?', firstName: 'שם פרטי, לא חובה',
-  help: 'איך אומרים?', repeat: 'עוד פעם', key: 'קיבלתי סיסמה', back: 'חזרה',
+  help: 'איך אומרים?', repeat: 'עוד פעם', key: 'שמעתי את הציור הסודי', back: 'חזרה',
   hebrewYes: 'היה בעברית', hebrewNo: 'עוד לא',
   same: 'אותו דבר', different: 'שונה',
   next: 'לסיבוב הבא', finish: 'לסיום',
   won: 'ניצחתם ביחד', words: 'המילים של היום', stations: 'לתחנות',
   levels: ['שלב 1', 'שלב 2'], hear: 'לשמוע את המילה', knew: 'ידעתי', notYet: 'עוד לא',
-  previousRound: 'לסיבוב הקודם', changeColour: 'להחליף צבע', startOver: 'להתחיל מההתחלה'
+  previousRound: 'לסיבוב הקודם', changeColour: 'להחליף צבע', startOver: 'להתחיל מההתחלה',
+  lost: 'להורה: הציור נכון ולא מתקבל? מתחילים מההתחלה בשני הטאבלטים. מחזיקים שתי שניות את הסימן המודגש למעלה.'
 };
 
 // What each picture shows, for aria-label and for tests. Never shown on the screen.
